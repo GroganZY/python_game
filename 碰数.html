@@ -25,6 +25,7 @@
     --cjk:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
   }
   *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
   html,body{margin:0;}
   body{
     min-height:100vh;
@@ -226,6 +227,59 @@
   }
   .help kbd{font-family:var(--round);background:rgba(42,38,34,.08);border-radius:4px;padding:0 5px;}
 
+  /* ---------- 模式切换 ---------- */
+  .modebar{display:flex;gap:8px;justify-content:center;}
+  .mode{
+    font-family:var(--cjk);font-weight:700;font-size:.82rem;
+    color:#5b5647;background:rgba(255,255,255,.5);
+    border:1.5px solid rgba(42,38,34,.16);border-radius:20px;
+    padding:7px 16px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+  }
+  .mode:hover{background:rgba(255,255,255,.8);}
+  .mode.on{background:var(--shell);color:var(--cream);border-color:var(--shell-lo);box-shadow:0 2px 6px rgba(27,36,86,.35);}
+  .mode:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+
+  /* ---------- 摄像头舞台 ---------- */
+  .cam-lcd{padding:8px;}
+  .cam{position:relative;width:100%;aspect-ratio:4/3;background:#05070c;border-radius:6px;overflow:hidden;}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1);background:#05070c;}
+  .cam-overlay{position:absolute;inset:0;z-index:2;}
+  .pad{
+    position:absolute;top:10px;width:74px;height:74px;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:rgba(20,22,31,.5);border:2px solid var(--gold);border-radius:14px;
+    color:var(--gold);font-family:var(--round);
+    box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.4);
+  }
+  #pad-C{left:10px;}
+  #pad-D{right:10px;}
+  .pad-tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;opacity:.9;}
+  .pad-val{font-size:1.9rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .pad.folded{border-style:dashed;border-color:var(--fold);color:var(--fold);background:rgba(20,22,31,.4);}
+  .pad.folded .pad-val{font-size:1rem;font-family:var(--cjk);}
+  .handbadge{
+    position:absolute;z-index:3;display:none;align-items:center;gap:5px;
+    transform:translate(-50%,-100%);pointer-events:none;
+    background:#2f6fd0;color:#fff;border-radius:16px;padding:3px 11px;
+    font-family:var(--round);box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55);
+    white-space:nowrap;
+  }
+  .handbadge i{font-style:normal;font-size:.72rem;font-weight:700;opacity:.85;}
+  .handbadge b{font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .pointer{
+    position:absolute;z-index:3;width:14px;height:14px;margin:-7px 0 0 -7px;
+    border-radius:50%;background:rgba(47,111,208,.9);border:2px solid #fff;
+    display:none;pointer-events:none;box-shadow:0 0 8px rgba(47,111,208,.8);
+  }
+  .cam-msg{
+    position:absolute;left:0;right:0;bottom:0;z-index:4;
+    background:rgba(10,12,18,.74);color:var(--lcd);
+    font-size:.78rem;font-weight:600;line-height:1.35;padding:6px 10px;text-align:center;
+  }
+  .cam-controls{padding-top:12px;}
+  .cam-controls .btn{font-size:.82rem;padding:10px 13px;}
+  #camSwap.on{background:linear-gradient(var(--gold),var(--gold-deep));color:#3a2c05;}
+
   @media (max-width:360px){
     .hand{min-height:84px;}
     .btn{font-size:.82rem;padding:10px 12px;}
@@ -237,6 +291,10 @@
 </head>
 <body>
   <main class="desk">
+    <div class="modebar">
+      <button class="mode on" id="modeHotseat">同屏双人</button>
+      <button class="mode" id="modeCamera">摄像头对战</button>
+    </div>
     <div class="device">
       <div class="shell-top">
         <span class="brand">碰数<small>POCKET</small></span>
@@ -246,7 +304,7 @@
 
       <div class="bezel">
         <div class="bezel-cap"><span>Dot Matrix</span><span> Stereo </span></div>
-        <div class="lcd">
+        <div class="lcd" id="lcd-hotseat">
           <section class="side" id="side-1" aria-label="对方 玩家2">
             <div class="side-name"><span class="dot"></span>对方 · 玩家2</div>
             <div class="hands">
@@ -273,11 +331,32 @@
             <div class="side-name"><span class="dot"></span>我方 · 玩家1</div>
           </section>
         </div>
+
+        <div class="lcd cam-lcd" id="lcd-camera" hidden>
+          <div class="cam">
+            <video id="camVideo" playsinline muted></video>
+            <div class="cam-overlay" id="camOverlay">
+              <div class="pad" id="pad-C"><span class="pad-tag">C</span><span class="pad-val">1</span></div>
+              <div class="pad" id="pad-D"><span class="pad-tag">D</span><span class="pad-val">1</span></div>
+              <div class="handbadge" id="badge-A"><i>A</i><b>1</b></div>
+              <div class="handbadge" id="badge-B"><i>B</i><b>1</b></div>
+              <div class="pointer" id="ptr-0"></div>
+              <div class="pointer" id="ptr-1"></div>
+            </div>
+            <div class="cam-msg" id="camMsg">点「开启摄像头」开始对战。</div>
+          </div>
+        </div>
       </div>
 
       <div class="controls">
         <button class="btn" id="undo">悔棋 <kbd>Z</kbd></button>
         <button class="btn" id="restart">重新开始 <kbd>R</kbd></button>
+      </div>
+
+      <div class="controls cam-controls" id="camControls" hidden>
+        <button class="btn" id="camStart">开启摄像头</button>
+        <button class="btn" id="camSwap">交换左右</button>
+        <button class="btn" id="camExit">退出摄像头</button>
       </div>
 
       <div class="shell-bottom" aria-hidden="true">
@@ -300,6 +379,7 @@
 
   var state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null};
   var selected=null;
+  var mode="hotseat";
 
   var els={};
   HANDS.forEach(function(h){els[h]=document.getElementById("hand-"+h);});
@@ -381,8 +461,8 @@
     undoBtn.disabled=state.history.length===0;
   }
 
-  function applyMove(att,tgt){
-    state.history.push({hands:{A:state.hands.A,B:state.hands.B,C:state.hands.C,D:state.hands.D},turn:state.turn});
+  function applyMove(att,tgt,record){
+    if(record!==false){state.history.push({hands:{A:state.hands.A,B:state.hands.B,C:state.hands.C,D:state.hands.D},turn:state.turn});}
     var before=state.hands[att],tv=state.hands[tgt],t=before+tv;
     state.hands[att]=t>10?t-10:t;
     var after=state.hands[att];
@@ -401,6 +481,7 @@
   }
 
   function onHand(h){
+    if(mode==="camera")return;
     if(state.winner!==null)return;
     if(state.hands[h]===10)return;
     if(sideOf(h)===state.turn){
@@ -431,14 +512,30 @@
   document.addEventListener("keydown",function(e){
     if(e.metaKey||e.ctrlKey||e.altKey)return;
     var k=e.key.toUpperCase();
-    if(k==="ESCAPE"){selected=null;render();promptStatus();e.preventDefault();}
+    if(k==="ESCAPE"){if(mode!=="camera"){selected=null;render();promptStatus();}e.preventDefault();}
     else if(k==="Z"){undo();e.preventDefault();}
     else if(k==="R"){restart();e.preventDefault();}
     else if(HANDS.indexOf(k)>=0){onHand(k);e.preventDefault();}
   });
 
+  function setMode(m){
+    mode=m;selected=null;
+    if(m==="hotseat"){autoSelectSingle();render();promptStatus();}
+    else{render();}
+  }
+
   load();autoSelectSingle();render();promptStatus();
+
+  window.PengShuCore={
+    get state(){return state;},
+    get mode(){return mode;},
+    NAMES:NAMES,SIDES:SIDES,HANDS:HANDS,
+    sideOf:sideOf,live:live,total:total,preview:preview,
+    bump:applyMove,undo:undo,restart:restart,
+    setStatus:setStatus,setMode:setMode
+  };
 })();
 </script>
+<script src="camera.js"></script>
 </body>
 </html>
