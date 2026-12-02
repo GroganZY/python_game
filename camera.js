@@ -14,6 +14,7 @@
                 C: document.getElementById("score-C"), D: document.getElementById("score-D") };
   var movelog = document.getElementById("movelog");
   var camMsg = document.getElementById("camMsg");
+  var guide = document.getElementById("camGuide");
   var btnStart = document.getElementById("camStart");
   var btnSwap = document.getElementById("camSwap");
   var btnExit = document.getElementById("camExit");
@@ -50,22 +51,47 @@
   /* 卡通手形随点数变（中国手势 1-10） */
   var GESTURE = {
     1:{i:1}, 2:{i:1,m:1}, 3:{i:1,m:1,r:1}, 4:{i:1,m:1,r:1,p:1},
-    5:{t:1,i:1,m:1,r:1,p:1}, 6:{t:1,p:1}, 7:{t:1,i:1,m:1}, 8:{t:1,i:1},
-    9:{i:2}, 10:{}
+    5:{t:1,i:1,m:1,r:1,p:1}, 6:{t:2,p:1}, 7:{t:1,i:1,m:1,pinch:1},
+    8:{t:2,i:1}, 9:{i:2}, 10:{fist:1}
   };
-  function finger(x, state){
-    var y, h;
-    if(state===1){ y=10; h=38; }
-    else if(state===2){ y=22; h=26; }
-    else { y=34; h=14; }
-    return '<rect x="'+x+'" y="'+y+'" width="10" height="'+h+'" rx="5"/>';
+  var FINGERS = [
+    {k:"i", cx:34, w:12, tip:14, rot:-8},
+    {k:"m", cx:45, w:12, tip:10, rot:-2},
+    {k:"r", cx:56, w:12, tip:14, rot:5},
+    {k:"p", cx:65, w:10, tip:24, rot:14}
+  ];
+  function limb(cx, w, tip, rot, base){
+    var r=w/2, x0=cx-r, x1=cx+r, yT=tip+r;
+    return '<path d="M'+x0+','+base+' L'+x0+','+yT+' Q'+x0+','+tip+' '+cx+','+tip+' Q'+x1+','+tip+' '+x1+','+yT+' L'+x1+','+base+'" transform="rotate('+rot+' '+cx+' 50)"/>';
   }
-  function handSVG(v){
+  function hook(){
+    var d='M34,50 L34,26 Q34,16 43,16 Q51,16 51,24 L51,28';
+    return '<path d="'+d+'" fill="none" stroke="#2a2622" stroke-width="15" stroke-linecap="round"/>'+
+           '<path d="'+d+'" fill="none" stroke="#f6efdd" stroke-width="10" stroke-linecap="round"/>';
+  }
+  function thumb(state, g){
+    if(state===1){ var rot=g.pinch?18:-48, len=g.pinch?30:28; return limb(30,12,58-len,rot,62); }
+    if(state===2) return limb(30,12,30,-65,62);
+    return '';
+  }
+  function handSVG(v, mirror){
     var g = GESTURE[v] || {};
-    var s = '<svg viewBox="0 0 80 80" fill="#f4ecd9" stroke="#2a2622" stroke-width="2">';
-    s += '<rect x="6" y="'+(g.t?26:40)+'" width="10" height="'+(g.t?26:12)+'" rx="5" transform="rotate(-28 11 50)"/>';
-    s += finger(22, g.i||0) + finger(34, g.m||0) + finger(46, g.r||0) + finger(58, g.p||0);
-    s += '<rect x="18" y="44" width="50" height="28" rx="12"/>';
+    var palm = 'M28,50 Q28,46 32,46 L66,46 Q70,46 70,50 L68,66 Q66,78 54,78 L42,78 Q30,78 28,66 Z';
+    var s = '<svg viewBox="10 4 76 84" fill="#f6efdd" stroke="#2a2622" stroke-width="2.5" stroke-linejoin="round">';
+    if(mirror) s += '<g transform="translate(96 0) scale(-1 1)">';
+    FINGERS.forEach(function(f){ if((g[f.k]||0)===2) s += hook(); });
+    s += '<path d="'+palm+'"/>';
+    if(!g.fist) s += thumb(g.t||0, g);
+    FINGERS.forEach(function(f){
+      var st = g[f.k]||0;
+      if(g.pinch && f.k==="i") s += limb(f.cx, f.w, f.tip, 10, 54);
+      else if(st===1) s += limb(f.cx, f.w, f.tip, f.rot, 54);
+      else if(st!==2) s += limb(f.cx, f.w, 44, f.rot, 54);
+    });
+    s += '<path d="'+palm+'" stroke="none"/>';
+    s += '<rect x="36" y="77" width="24" height="9" rx="4.5" fill="#e8862a"/>';
+    if(g.fist) s += '<rect x="32" y="58" width="30" height="10" rx="5" transform="rotate(-8 47 63)"/>';
+    if(mirror) s += '</g>';
     s += '</svg>';
     return s;
   }
@@ -77,7 +103,7 @@
       var v = core.state.hands[h], folded = (v===10);
       ring[h].querySelector(".ring-val").textContent = v;
       opp[h].classList.toggle("folded", folded);
-      if(svgCache[h]!==v){ oppHand[h].innerHTML = handSVG(v); svgCache[h]=v; }
+      if(svgCache[h]!==v){ oppHand[h].innerHTML = handSVG(v, h==="D"); svgCache[h]=v; }
     });
     ["A","B","C","D"].forEach(function(h){
       var v = core.state.hands[h], folded = (v===10);
@@ -158,6 +184,7 @@
 
     var detected = {};
     hands.forEach(function(o){ detected[o.h]=true; });
+    guide.hidden = !started || hands.length>=2 || core.state.winner!==null;
     var required = core.live(0);
     var wait = started && core.state.winner===null && core.state.turn===0 &&
                !required.every(function(h){return detected[h];});
@@ -259,11 +286,13 @@
     video.srcObject=null;
     btnStart.disabled=false;
     badges.A.style.display="none"; badges.B.style.display="none";
+    guide.hidden=true;
     opp.C.classList.remove("reaching"); opp.D.classList.remove("reaching");
     dwell={C:0,D:0}; locked={C:false,D:false};
   }
 
   function toCamera(){
+    document.body.classList.add("cam-wide");
     lcdHot.hidden=true; lcdCam.hidden=false; camControls.hidden=false;
     modeCam.classList.add("on"); modeHot.classList.remove("on");
     core.setMode("camera");
@@ -272,6 +301,7 @@
   }
   function toHotseat(){
     stop();
+    document.body.classList.remove("cam-wide");
     lcdCam.hidden=true; lcdHot.hidden=false; camControls.hidden=true;
     modeHot.classList.add("on"); modeCam.classList.remove("on");
     core.setMode("hotseat");

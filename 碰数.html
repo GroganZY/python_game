@@ -42,8 +42,9 @@
   }
 
   /* ---------- 机身 ---------- */
+  .desk{width:min(430px,100%);}
   .device{
-    width:min(430px,100%);
+    width:100%;
     background:linear-gradient(160deg,var(--shell-hi) 0%,var(--shell) 38%,var(--shell-lo) 100%);
     border-radius:34px 34px 40px 40px;
     padding:18px 18px 22px;
@@ -258,18 +259,43 @@
     display:flex;align-items:center;justify-content:center;
     border:3px solid #e8862a;background:rgba(10,12,18,.62);
     color:#ffb066;font-family:var(--round);
-    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45);
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1);
   }
   .ring-val{font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
   .opp.folded .opp-ring{border-style:dashed;border-color:var(--fold);color:var(--fold);box-shadow:none;}
   .opp.folded .ring-val{font-size:.95rem;font-family:var(--cjk);}
   .opp.reaching .opp-hand{transform:translateY(22px) scale(1.1);}
+  .cam-guide{
+    position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:1;pointer-events:none;
+    border:2px dashed rgba(246,239,221,.32);border-radius:26px;padding:22px 30px;text-align:center;
+    color:rgba(246,239,221,.72);font-size:.78rem;font-weight:600;line-height:1.6;
+  }
+  body.cam-wide .desk{width:min(760px,100%);}
+  body.cam-wide .opp{top:10px;}
+  body.cam-wide #opp-C{left:12px;}
+  body.cam-wide #opp-D{right:12px;}
+  body.cam-wide .opp-hand{width:76px;height:76px;}
+  body.cam-wide .opp-ring{width:60px;height:60px;}
+  body.cam-wide .ring-val{font-size:1.7rem;}
+  body.cam-wide .handbadge b{font-size:1.5rem;}
+  body.cam-wide .cam-guide{padding:38px 56px;font-size:.9rem;border-radius:32px;}
+  body.cam-wide .cam-board{flex-direction:row;align-items:center;gap:10px;}
+  body.cam-wide .movelog{flex:1;min-height:0;}
+  body.cam-wide .cam-msg{
+    left:50%;right:auto;bottom:10px;transform:translateX(-50%);
+    max-width:82%;border-radius:14px;padding:6px 14px;background:rgba(10,12,18,.66);
+  }
   .handbadge{
     position:absolute;z-index:3;display:none;align-items:center;gap:5px;
-    transform:translate(-50%,-100%);pointer-events:none;
+    transform:translate(-50%,-100%) rotate(-2deg);pointer-events:none;
     background:#2f6fd0;color:#fff;border-radius:16px;padding:3px 11px;
     font-family:var(--round);box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55);
     white-space:nowrap;
+  }
+  #badge-B{transform:translate(-50%,-100%) rotate(2deg);}
+  .handbadge::after{
+    content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+    border:5px solid transparent;border-top-color:#2f6fd0;
   }
   .handbadge i{font-style:normal;font-size:.72rem;font-weight:700;opacity:.85;}
   .handbadge b{font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
@@ -370,6 +396,7 @@
                 <div class="opp-hand" id="oppHand-D"></div>
                 <div class="opp-ring" id="ring-D"><span class="ring-val">1</span></div>
               </div>
+              <div class="cam-guide" id="camGuide" hidden>双手自然放中间<br>出招再伸向左上 / 右上</div>
               <div class="handbadge" id="badge-A"><i>A</i><b>1</b></div>
               <div class="handbadge" id="badge-B"><i>B</i><b>1</b></div>
             </div>
