@@ -52,19 +52,33 @@ class TurnInput(unittest.TestCase):
         self.assertEqual(NUMBERS.state["B"], 5)
         self.assertEqual(mock_input.call_count, 1)
 
-    def test_invalid_hand_retries(self):
-        text = run_turn(0, ["X", "C", "A", "C"])
-        self.assertIn("User_input_error", text)
+    def test_invalid_hand_reasks_hand_only(self):
+        reset()
+        with patch("builtins.input", side_effect=["X", "A", "C"]) as mock_input, redirect_stdout(io.StringIO()) as out:
+            NUMBERS.take_turn(0)
+        self.assertIn("User_input_error", out.getvalue())
+        self.assertEqual(mock_input.call_count, 3)
         self.assertEqual(NUMBERS.state["A"], 2)
 
-    def test_lowercase_rejected(self):
-        text = run_turn(0, ["a", "C", "A", "C"])
-        self.assertIn("User_input_error", text)
+    def test_bad_target_reasks_target_only(self):
+        reset()
+        with patch("builtins.input", side_effect=["A", "X", "C"]) as mock_input, redirect_stdout(io.StringIO()) as out:
+            NUMBERS.take_turn(0)
+        self.assertIn("User_input_error", out.getvalue())
+        self.assertEqual(mock_input.call_count, 3)
         self.assertEqual(NUMBERS.state["A"], 2)
 
-    def test_folded_target_illegal_then_retry(self):
-        text = run_turn(0, ["A", "C", "A", "D"], A=5, C=10, D=2)
-        self.assertIn("非法操作", text)
+    def test_lowercase_accepted(self):
+        run_turn(0, ["a", "c"])
+        self.assertEqual(NUMBERS.state["A"], 2)
+
+    def test_whitespace_normalized(self):
+        run_turn(0, [" a ", " c "])
+        self.assertEqual(NUMBERS.state["A"], 2)
+
+    def test_folded_target_rejected_at_prompt(self):
+        text = run_turn(0, ["A", "C", "D"], A=5, C=10, D=2)
+        self.assertIn("User_input_error", text)
         self.assertEqual(NUMBERS.state["A"], 7)
 
 

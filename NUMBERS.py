@@ -30,27 +30,26 @@ def situation():
           "\t", "玩家2  C:", state["C"], "------------", "D:", state["D"])
 
 
+def ask(prompt, options):
+    while True:
+        value = input(prompt).strip().upper()
+        if value in options:
+            return value
+        print("User_input_error!Try again!")
+
+
 def take_turn(side):
     mine = SIDES[side]
     theirs = SIDES[1 - side]
-    live = [h for h in mine if state[h] != 10]
-    if len(live) == 2:
-        print("注意输入的大小写！\n")
-        hand = input("你要出哪一只手？(%s or %s)" % mine)
+    live_mine = [h for h in mine if state[h] != 10]
+    live_theirs = [h for h in theirs if state[h] != 10]
+    if len(live_mine) == 1:
+        hand = live_mine[0]
     else:
-        hand = live[0]
-    target = input("请在对方选择一个目标(%s or %s)" % theirs)
-    if hand not in mine or target not in theirs:
-        print("User_input_error!Try again!")
-        take_turn(side)
-        return
-    before = state[hand]
+        hand = ask("你要出哪一只手？(%s or %s)" % mine, live_mine)
+    target = ask("请在对方选择一个目标(%s or %s)" % theirs, live_theirs)
     state[hand] = state[hand] + state[target]
     control()
-    if state[hand] == before:
-        print("非法操作，不要再和10相加了")
-        take_turn(side)
-        return
 
 
 def game():
