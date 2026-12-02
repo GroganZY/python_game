@@ -301,6 +301,17 @@
     left:50%;right:auto;bottom:10px;transform:translateX(-50%);
     max-width:82%;border-radius:14px;padding:6px 14px;background:rgba(10,12,18,.66);
   }
+  /* 小窗：圈贴顶角、手从角上探下，中间整片留给摆手，够角才算出招 */
+  @media (max-width:640px){
+    body.cam-wide .opp{top:6px;flex-direction:row;align-items:flex-start;gap:6px;}
+    body.cam-wide #opp-C{left:8px;flex-direction:row-reverse;}
+    body.cam-wide #opp-D{right:8px;}
+    body.cam-wide .opp-hand{width:52px;height:52px;transform:rotate(180deg);}
+    body.cam-wide .opp-ring{width:44px;height:44px;margin-top:8px;}
+    body.cam-wide .ring-val{font-size:1.25rem;}
+    body.cam-wide .opp.folded .ring-val{font-size:.8rem;}
+    body.cam-wide .cam-guide{top:56%;padding:16px 20px;font-size:.74rem;border-radius:20px;}
+  }
   .handbadge{
     position:absolute;z-index:3;display:none;align-items:center;gap:5px;
     transform:translate(-50%,-100%) rotate(-2deg);pointer-events:none;
@@ -313,6 +324,7 @@
     content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
     border:5px solid transparent;border-top-color:#2f6fd0;
   }
+  .handbadge.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#2f6fd0;}
   .handbadge i{font-style:normal;font-size:.72rem;font-weight:700;opacity:.85;}
   .handbadge b{display:inline-block;font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
   .cam-msg{

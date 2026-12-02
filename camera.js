@@ -248,6 +248,17 @@
       var bx = Math.min(Math.max(sp.x, bw/2+4), orect.width-bw/2-4);
       var by = sp.y-14;
       if(by-bh < 4) by = bh+4;
+      /* 名牌压住圈上点数时挪到圈下方，够角时两者都看得见 */
+      var pushed = false;
+      ["C","D"].forEach(function(rh){
+        var rr = ring[rh].getBoundingClientRect();
+        var cx=(rr.left+rr.right)/2-orect.left, cy=(rr.top+rr.bottom)/2-orect.top;
+        if(Math.abs(bx-cx)<bw/2+12 && by>cy-12 && by-bh<cy+12){
+          by = Math.min(rr.bottom-orect.top+bh+6, orect.height-4);
+          pushed = true;
+        }
+      });
+      badge.classList.toggle("below", pushed);
       badge.style.left = bx+"px"; badge.style.top = by+"px";
     });
 
