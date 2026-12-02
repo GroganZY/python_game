@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>碰数 · POCKET</title>
+<style>
+  :root{
+    --desk:#e7e2d6;
+    --shell-hi:#3a4a9e;
+    --shell:#27357e;
+    --shell-lo:#1b2456;
+    --bezel:#14161f;
+    --lcd:#c3d4a0;
+    --lcd-lo:#b4c78e;
+    --ink:#2c3718;
+    --ink-soft:#5a6b3a;
+    --gold:#f2b134;
+    --gold-deep:#c98a12;
+    --cream:#f4ecd9;
+    --cream-lo:#d8cdb4;
+    --char:#2a2622;
+    --fold:#9aa87e;
+    --round:"Arial Rounded MT Bold","Trebuchet MS",Verdana,system-ui,sans-serif;
+    --cjk:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  html,body{margin:0;}
+  body{
+    min-height:100vh;
+    font-family:var(--cjk);
+    color:var(--char);
+    background:
+      radial-gradient(120% 90% at 50% 0%, #f1ede3 0%, var(--desk) 55%, #d6d0c2 100%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    padding:28px 16px 40px;
+  }
+
+  /* ---------- 机身 ---------- */
+  .desk{width:min(430px,100%);}
+  .device{
+    width:100%;
+    background:linear-gradient(160deg,var(--shell-hi) 0%,var(--shell) 38%,var(--shell-lo) 100%);
+    border-radius:34px 34px 40px 40px;
+    padding:18px 18px 22px;
+    box-shadow:
+      0 2px 0 rgba(255,255,255,.18) inset,
+      0 -3px 6px rgba(0,0,0,.35) inset,
+      0 18px 40px rgba(27,36,86,.4),
+      0 4px 10px rgba(0,0,0,.25);
+    position:relative;
+  }
+  .shell-top{
+    display:flex;align-items:center;gap:10px;
+    padding:2px 6px 12px;
+  }
+  .brand{
+    font-family:var(--round);
+    color:var(--cream);
+    font-size:1.35rem;font-weight:800;letter-spacing:.04em;
+    text-shadow:0 1px 0 rgba(0,0,0,.4);
+    display:flex;align-items:baseline;gap:7px;
+  }
+  .brand small{
+    font-size:.6rem;letter-spacing:.34em;color:var(--gold);
+    font-weight:700;
+  }
+  .led{
+    width:9px;height:9px;border-radius:50%;
+    background:#5a6236;box-shadow:0 0 0 1px rgba(0,0,0,.3) inset;
+    transition:background .25s,box-shadow .25s;
+  }
+  .led.on{background:var(--gold);box-shadow:0 0 8px 1px rgba(242,177,52,.8);}
+  .grille{margin-left:auto;display:flex;gap:4px;}
+  .grille i{width:4px;height:16px;border-radius:2px;background:rgba(0,0,0,.28);box-shadow:0 1px 0 rgba(255,255,255,.12);}
+
+  /* ---------- 屏幕 ---------- */
+  .bezel{
+    background:linear-gradient(#0e1017,#1c1f2b);
+    border-radius:16px;
+    padding:14px 14px 16px;
+    box-shadow:0 2px 4px rgba(0,0,0,.5) inset,0 1px 0 rgba(255,255,255,.1);
+  }
+  .bezel-cap{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--round);font-size:.56rem;letter-spacing:.22em;
+    color:#6b7350;padding:0 2px 8px;text-transform:uppercase;
+  }
+  .lcd{
+    position:relative;
+    background:linear-gradient(150deg,var(--lcd) 0%,var(--lcd-lo) 100%);
+    border-radius:8px;
+    padding:14px 12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.45) inset;
+    overflow:hidden;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .lcd::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+      repeating-linear-gradient(0deg,rgba(44,55,24,.05) 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(90deg,rgba(44,55,24,.045) 0 1px,transparent 1px 3px);
+  }
+  .lcd::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(128deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.05) 26%,transparent 46%);
+  }
+
+  .side{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px;}
+  .side-name{
+    font-size:.72rem;font-weight:700;color:var(--ink-soft);
+    letter-spacing:.08em;display:flex;align-items:center;gap:6px;
+  }
+  .side-name .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-soft);opacity:.4;}
+  .side.active .side-name{color:var(--ink);}
+  .side.active .side-name .dot{background:var(--gold-deep);opacity:1;box-shadow:0 0 5px rgba(242,177,52,.9);}
+  .hands{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  .hand{
+    position:relative;
+    font-family:var(--round);
+    background:rgba(255,255,255,.16);
+    border:2px solid var(--ink-soft);
+    border-radius:12px;
+    padding:10px 8px 12px;
+    min-height:96px;
+    cursor:pointer;
+    color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    transition:transform .12s,box-shadow .15s,background .15s,border-color .15s,opacity .15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .hand .hand-label{
+    position:absolute;top:6px;left:9px;
+    font-size:.72rem;font-weight:700;color:var(--ink-soft);letter-spacing:.05em;
+  }
+  .hand .hand-value{
+    font-size:clamp(2.4rem,11vw,3.1rem);font-weight:800;line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  .hand .hand-preview{
+    font-size:.95rem;font-weight:800;color:var(--gold-deep);
+    background:rgba(242,177,52,.22);
+    border:1px solid rgba(201,138,18,.5);
+    border-radius:20px;padding:1px 10px;margin-top:4px;
+    font-family:var(--round);
+  }
+  .hand .hand-preview[hidden]{display:none;}
+  .side.active .hand{border-color:var(--ink);}
+  .hand:hover:not(:disabled){transform:translateY(-2px);background:rgba(255,255,255,.3);}
+  .hand:active:not(:disabled){transform:translateY(1px);}
+  .hand:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .hand.selected{
+    background:var(--gold);border-color:var(--gold-deep);
+    box-shadow:0 0 0 3px rgba(242,177,52,.35),0 4px 10px rgba(201,138,18,.4);
+    color:#3a2c05;
+  }
+  .hand.selected .hand-label{color:#6b5210;}
+  .hand.targetable{border-color:var(--gold-deep);box-shadow:0 0 0 2px rgba(242,177,52,.3);}
+  .hand.folded{
+    cursor:not-allowed;border-style:dashed;border-color:var(--fold);
+    background:repeating-linear-gradient(45deg,rgba(154,168,126,.18) 0 6px,rgba(154,168,126,.06) 6px 12px);
+    color:var(--fold);opacity:.85;
+  }
+  .hand.folded .hand-value{font-size:1.5rem;font-family:var(--cjk);font-weight:700;}
+  .hand.folded .hand-label{color:var(--fold);}
+  .hand:disabled{cursor:default;}
+  .side:not(.active) .hand:not(.folded){opacity:.72;}
+  .side:not(.active) .hand.targetable{opacity:1;}
+
+  .turnbar{
+    position:relative;z-index:1;
+    align-self:center;
+    font-family:var(--round);font-weight:800;font-size:.95rem;
+    color:var(--ink);
+    background:rgba(255,255,255,.28);
+    border:1.5px solid var(--ink-soft);
+    border-radius:20px;padding:4px 18px;
+    letter-spacing:.04em;
+    transition:background .2s,color .2s,border-color .2s;
+  }
+  .turnbar.hot{background:var(--gold);border-color:var(--gold-deep);color:#3a2c05;box-shadow:0 0 10px rgba(242,177,52,.5);}
+  .turnbar.win{background:var(--ink);border-color:var(--ink);color:var(--gold);}
+
+  /* ---------- 实体按键 ---------- */
+  .controls{display:flex;gap:12px;justify-content:center;padding:16px 4px 4px;}
+  .btn{
+    font-family:var(--cjk);font-weight:700;font-size:.9rem;
+    color:var(--char);
+    background:linear-gradient(var(--cream),var(--cream-lo));
+    border:none;border-radius:14px;
+    padding:11px 16px;
+    cursor:pointer;
+    display:flex;align-items:center;gap:8px;
+    box-shadow:0 3px 0 #b3a888,0 5px 8px rgba(0,0,0,.3);
+    transition:transform .08s,box-shadow .08s,opacity .15s;
+  }
+  .btn kbd{
+    font-family:var(--round);font-size:.68rem;font-weight:700;
+    background:rgba(42,38,34,.12);border-radius:5px;padding:1px 6px;color:#5a5346;
+  }
+  .btn:hover:not(:disabled){filter:brightness(1.04);}
+  .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #b3a888,0 2px 4px rgba(0,0,0,.3);}
+  .btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:0 3px 0 #b3a888,0 4px 6px rgba(0,0,0,.2);}
+
+  .shell-bottom{display:flex;align-items:center;justify-content:space-between;padding:14px 10px 0;}
+  .dpad{position:relative;width:52px;height:52px;opacity:.5;}
+  .dpad::before,.dpad::after{content:"";position:absolute;background:var(--shell-lo);border-radius:4px;box-shadow:0 1px 0 rgba(255,255,255,.1);}
+  .dpad::before{left:18px;top:0;width:16px;height:52px;}
+  .dpad::after{left:0;top:18px;width:52px;height:16px;}
+  .pills{display:flex;gap:8px;}
+  .pills i{width:26px;height:8px;border-radius:5px;background:var(--shell-lo);box-shadow:0 1px 0 rgba(255,255,255,.1);transform:rotate(-12deg);}
+
+  /* ---------- 屏外提示 ---------- */
+  .status{
+    max-width:430px;width:100%;text-align:center;
+    font-size:.92rem;font-weight:600;color:#4a463c;min-height:1.4em;margin:0;
+  }
+  .help{
+    max-width:430px;width:100%;text-align:center;
+    font-size:.74rem;color:#8a8474;margin:0;letter-spacing:.02em;
+  }
+  .help kbd{font-family:var(--round);background:rgba(42,38,34,.08);border-radius:4px;padding:0 5px;}
+
+  /* ---------- 模式切换 ---------- */
+  .modebar{display:flex;gap:8px;justify-content:center;}
+  .mode{
+    font-family:var(--cjk);font-weight:700;font-size:.82rem;
+    color:#5b5647;background:rgba(255,255,255,.5);
+    border:1.5px solid rgba(42,38,34,.16);border-radius:20px;
+    padding:7px 16px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+  }
+  .mode:hover{background:rgba(255,255,255,.8);}
+  .mode.on{background:var(--shell);color:var(--cream);border-color:var(--shell-lo);box-shadow:0 2px 6px rgba(27,36,86,.35);}
+  .mode:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+
+  /* ---------- 摄像头舞台 ---------- */
+  .cam-lcd{padding:8px;}
+  .cam{position:relative;width:100%;aspect-ratio:4/3;background:#05070c;border-radius:6px;overflow:hidden;}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1);background:#05070c;}
+  .cam-overlay{position:absolute;inset:0;z-index:2;}
+  .opp{
+    position:absolute;top:8px;z-index:2;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  #opp-C{left:10px;}
+  #opp-D{right:10px;}
+  .opp-hand{width:62px;height:62px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));transition:transform .45s cubic-bezier(.34,1.4,.5,1);transform-origin:center;}
+  .opp-hand svg{width:100%;height:100%;display:block;}
+  .opp.folded .opp-hand{opacity:.45;}
+  .opp-ring{
+    width:52px;height:52px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    border:3px solid #e8862a;background:rgba(10,12,18,.62);
+    color:#ffb066;font-family:var(--round);
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1);
+  }
+  .ring-val{display:inline-block;font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .opp.folded .opp-ring{border-style:dashed;border-color:var(--fold);color:var(--fold);box-shadow:none;}
+  .opp.folded .ring-val{font-size:.95rem;font-family:var(--cjk);}
+  .opp.reaching{z-index:4;}
+  .hand-tag{position:absolute;left:0;top:0;z-index:5;display:none;pointer-events:none;}
+  .opp.reaching .hand-tag{display:block;}
+  .hand-tag b{
+    display:inline-block;background:#e8862a;color:#2a2622;
+    font-family:var(--round);font-size:.95rem;font-weight:800;line-height:1;
+    padding:3px 8px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.5);
+  }
+  @keyframes valpop{
+    0%{transform:scale(1);}
+    35%{transform:scale(1.5);text-shadow:0 0 12px currentColor;}
+    100%{transform:scale(1);}
+  }
+  .ring-val.pop,.handbadge b.pop,.hand-tag b.pop{animation:valpop .5s cubic-bezier(.34,1.4,.5,1);}
+  @keyframes badgepulse{
+    0%{box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55),0 0 0 0 rgba(232,134,42,.8);}
+    100%{box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55),0 0 0 14px rgba(232,134,42,0);}
+  }
+  .handbadge.tapped{animation:badgepulse .6s ease-out;}
+  @keyframes ringpulse{
+    0%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1),0 0 0 0 rgba(246,239,221,.7);}
+    100%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1),0 0 0 14px rgba(246,239,221,0);}
+  }
+  .opp-ring.tapped{animation:ringpulse .6s ease-out;}
+  .cam-guide{
+    position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:1;pointer-events:none;
+    border:2px dashed rgba(246,239,221,.32);border-radius:26px;padding:22px 30px;text-align:center;
+    color:rgba(246,239,221,.72);font-size:.78rem;font-weight:600;line-height:1.6;
+  }
+  body.cam-wide .desk{width:min(760px,100%);}
+  body.cam-wide .opp{top:10px;}
+  body.cam-wide #opp-C{left:12px;}
+  body.cam-wide #opp-D{right:12px;}
+  body.cam-wide .opp-hand{width:76px;height:76px;}
+  body.cam-wide .opp-ring{width:60px;height:60px;}
+  body.cam-wide .ring-val{font-size:1.7rem;}
+  body.cam-wide .handbadge b{font-size:1.5rem;}
+  body.cam-wide .cam-guide{padding:38px 56px;font-size:.9rem;border-radius:32px;}
+  body.cam-wide .cam-board{flex-direction:row;align-items:center;gap:10px;}
+  body.cam-wide .movelog{flex:1;min-height:0;}
+  body.cam-wide .cam-msg{
+    left:50%;right:auto;bottom:10px;transform:translateX(-50%);
+    max-width:82%;border-radius:14px;padding:6px 14px;background:rgba(10,12,18,.66);
+  }
+  /* 小窗：圈贴顶角、手从角上探下，中间整片留给摆手，够角才算出招 */
+  @media (max-width:640px){
+    body.cam-wide .opp{top:6px;flex-direction:row;align-items:flex-start;gap:6px;}
+    body.cam-wide #opp-C{left:8px;flex-direction:row-reverse;}
+    body.cam-wide #opp-D{right:8px;}
+    body.cam-wide .opp-hand{width:52px;height:52px;transform:rotate(180deg);}
+    body.cam-wide .opp-ring{width:44px;height:44px;margin-top:8px;}
+    body.cam-wide .ring-val{font-size:1.25rem;}
+    body.cam-wide .opp.folded .ring-val{font-size:.8rem;}
+    body.cam-wide .cam-guide{top:56%;padding:16px 20px;font-size:.74rem;border-radius:20px;}
+  }
+  .handbadge{
+    position:absolute;z-index:3;display:none;align-items:center;gap:5px;
+    transform:translate(-50%,-100%) rotate(-2deg);pointer-events:none;
+    background:#2f6fd0;color:#fff;border-radius:16px;padding:3px 11px;
+    font-family:var(--round);box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55);
+    white-space:nowrap;
+  }
+  #badge-B{transform:translate(-50%,-100%) rotate(2deg);}
+  .handbadge::after{
+    content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+    border:5px solid transparent;border-top-color:#2f6fd0;
+  }
+  .handbadge.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#2f6fd0;}
+  .handbadge i{font-style:normal;font-size:.72rem;font-weight:700;opacity:.85;}
+  .handbadge b{display:inline-block;font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .cam-msg{
+    position:absolute;left:0;right:0;bottom:0;z-index:4;
+    background:rgba(10,12,18,.74);color:var(--lcd);
+    font-size:.78rem;font-weight:600;line-height:1.35;padding:6px 10px;text-align:center;
+  }
+  .cam-controls{padding-top:12px;}
+  .cam-controls .btn{font-size:.82rem;padding:10px 13px;}
+  #camSwap.on{background:linear-gradient(var(--gold),var(--gold-deep));color:#3a2c05;}
+
+  /* ---------- 记分牌 + 最近两步 ---------- */
+  .cam-board{position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;}
+  .score{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--round);}
+  .score-cell{
+    display:flex;align-items:baseline;gap:4px;
+    background:rgba(255,255,255,.22);border:1.5px solid var(--ink-soft);border-radius:10px;
+    padding:3px 10px;color:var(--ink);
+  }
+  .score-cell i{font-style:normal;font-size:.68rem;font-weight:700;color:var(--ink-soft);}
+  .score-cell b{font-size:1.25rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .score-cell.mine b{color:#2f6fd0;}
+  .score-cell.oppc b{color:#c96a10;}
+  .score-cell.folded{opacity:.6;border-style:dashed;}
+  .score-cell.folded b{font-size:.85rem;font-family:var(--cjk);}
+  .score-sep{width:2px;height:20px;background:var(--ink-soft);opacity:.4;border-radius:1px;}
+  .movelog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-height:2.7em;}
+  .movelog li{
+    font-size:.72rem;line-height:1.35;color:var(--ink);
+    background:rgba(255,255,255,.16);border-radius:6px;padding:2px 8px;
+    font-variant-numeric:tabular-nums;
+  }
+  .movelog li:last-child{background:rgba(242,177,52,.28);font-weight:700;}
+  .movelog:empty::before{content:"还没有出招。";font-size:.72rem;color:var(--ink-soft);}
+
+  @media (max-width:360px){
+    .hand{min-height:84px;}
+    .btn{font-size:.82rem;padding:10px 12px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+  <main class="desk">
+    <div class="modebar">
+      <button class="mode on" id="modeHotseat">同屏双人</button>
+      <button class="mode" id="modeCamera">摄像头对战</button>
+    </div>
+    <div class="device">
+      <div class="shell-top">
+        <span class="brand">碰数<small>POCKET</small></span>
+        <span class="led" id="led"></span>
+        <span class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+
+      <div class="bezel">
+        <div class="bezel-cap"><span>Dot Matrix</span><span> Stereo </span></div>
+        <div class="lcd" id="lcd-hotseat">
+          <section class="side" id="side-1" aria-label="对方 玩家2">
+            <div class="side-name"><span class="dot"></span>对方 · 玩家2</div>
+            <div class="hands">
+              <button class="hand" id="hand-C" data-hand="C" aria-pressed="false">
+                <span class="hand-label">C</span><span class="hand-value">1</span><span class="hand-preview" hidden></span>
+              </button>
+              <button class="hand" id="hand-D" data-hand="D" aria-pressed="false">
+                <span class="hand-label">D</span><span class="hand-value">1</span><span class="hand-preview" hidden></span>
+              </button>
+            </div>
+          </section>
+
+          <div class="turnbar" id="turnbar" role="status" aria-live="polite">轮到 玩家1</div>
+
+          <section class="side" id="side-0" aria-label="我方 玩家1">
+            <div class="hands">
+              <button class="hand" id="hand-A" data-hand="A" aria-pressed="false">
+                <span class="hand-label">A</span><span class="hand-value">1</span><span class="hand-preview" hidden></span>
+              </button>
+              <button class="hand" id="hand-B" data-hand="B" aria-pressed="false">
+                <span class="hand-label">B</span><span class="hand-value">1</span><span class="hand-preview" hidden></span>
+              </button>
+            </div>
+            <div class="side-name"><span class="dot"></span>我方 · 玩家1</div>
+          </section>
+        </div>
+
+        <div class="lcd cam-lcd" id="lcd-camera" hidden>
+          <div class="cam">
+            <video id="camVideo" playsinline muted></video>
+            <div class="cam-overlay" id="camOverlay">
+              <div class="opp" id="opp-C">
+                <div class="opp-hand" id="oppHand-C"></div>
+                <div class="opp-ring" id="ring-C"><span class="ring-val">1</span></div>
+                <span class="hand-tag" id="tag-C"><b>1</b></span>
+              </div>
+              <div class="opp" id="opp-D">
+                <div class="opp-hand" id="oppHand-D"></div>
+                <div class="opp-ring" id="ring-D"><span class="ring-val">1</span></div>
+                <span class="hand-tag" id="tag-D"><b>1</b></span>
+              </div>
+              <div class="cam-guide" id="camGuide" hidden>双手自然放中间<br>出招再伸向左上 / 右上</div>
+              <div class="handbadge" id="badge-A"><i>A</i><b>1</b></div>
+              <div class="handbadge" id="badge-B"><i>B</i><b>1</b></div>
+            </div>
+            <div class="cam-msg" id="camMsg">点「开启摄像头」开始对战。</div>
+          </div>
+          <div class="cam-board">
+            <div class="score" id="score" aria-label="记分牌">
+              <span class="score-cell mine" id="score-A"><i>A</i><b>1</b></span>
+              <span class="score-cell mine" id="score-B"><i>B</i><b>1</b></span>
+              <span class="score-sep" aria-hidden="true"></span>
+              <span class="score-cell oppc" id="score-C"><i>C</i><b>1</b></span>
+              <span class="score-cell oppc" id="score-D"><i>D</i><b>1</b></span>
+            </div>
+            <ol class="movelog" id="movelog"></ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="undo">悔棋 <kbd>Z</kbd></button>
+        <button class="btn" id="restart">重新开始 <kbd>R</kbd></button>
+      </div>
+
+      <div class="controls cam-controls" id="camControls" hidden>
+        <button class="btn" id="camStart">开启摄像头</button>
+        <button class="btn" id="camSwap">交换左右</button>
+        <button class="btn" id="camExit">退出摄像头</button>
+      </div>
+
+      <div class="shell-bottom" aria-hidden="true">
+        <div class="dpad"></div>
+        <div class="pills"><i></i><i></i></div>
+      </div>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="help">键盘：<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> 选手 · <kbd>Esc</kbd> 取消 · <kbd>Z</kbd> 悔棋 · <kbd>R</kbd> 重开</p>
+  </main>
+
+<script>
+(function(){
+  "use strict";
+  var HANDS=["A","B","C","D"];
+  var SIDES=[["A","B"],["C","D"]];
+  var NAMES=["玩家1","玩家2"];
+  var KEY="pengshu-pocket-v1";
+
+  var state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null,log:[]};
+  var selected=null;
+  var mode="hotseat";
+
+  var els={};
+  HANDS.forEach(function(h){els[h]=document.getElementById("hand-"+h);});
+  var sideEls=[document.getElementById("side-0"),document.getElementById("side-1")];
+  var turnbar=document.getElementById("turnbar");
+  var statusEl=document.getElementById("status");
+  var led=document.getElementById("led");
+  var undoBtn=document.getElementById("undo");
+  var restartBtn=document.getElementById("restart");
+
+  function sideOf(h){return (h==="A"||h==="B")?0:1;}
+  function live(side){return SIDES[side].filter(function(h){return state.hands[h]!==10;});}
+  function total(att,tgt){return state.hands[att]+state.hands[tgt];}
+  function preview(att,tgt){var t=total(att,tgt);if(t===10)return "fold";if(t>10)t-=10;return t;}
+
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify({hands:state.hands,turn:state.turn,history:state.history,winner:state.winner,log:state.log}));}catch(e){}
+  }
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);if(!raw)return;
+      var d=JSON.parse(raw);
+      if(!d||!d.hands)return;
+      var ok=HANDS.every(function(h){return typeof d.hands[h]==="number"&&d.hands[h]>=1&&d.hands[h]<=10;});
+      if(!ok)return;
+      state.hands=d.hands;
+      state.turn=(d.turn===1)?1:0;
+      state.history=Array.isArray(d.history)?d.history:[];
+      state.winner=(d.winner===0||d.winner===1)?d.winner:null;
+      state.log=Array.isArray(d.log)?d.log.filter(function(x){return typeof x==="string";}):[];
+    }catch(e){}
+  }
+
+  function setStatus(t){statusEl.textContent=t;}
+  function promptStatus(){
+    if(state.winner!==null){
+      setStatus(NAMES[state.winner]+" 获胜！点「重新开始」再来一局，或「悔棋」撤回最后一步。");
+    }else if(selected){
+      setStatus("已选 "+selected+"·"+state.hands[selected]+"，点对方一只手出击，按钮上预览了将变成的数。");
+    }else{
+      setStatus("轮到 "+NAMES[state.turn]+"：先点自己的一只手（"+live(state.turn).join(" / ")+"）。");
+    }
+  }
+
+  function autoSelectSingle(){
+    if(state.winner!==null){selected=null;return;}
+    var l=live(state.turn);
+    selected=(l.length===1)?l[0]:null;
+  }
+
+  function render(){
+    HANDS.forEach(function(h){
+      var btn=els[h],v=state.hands[h],folded=(v===10),side=sideOf(h);
+      btn.classList.toggle("folded",folded);
+      btn.disabled=folded||state.winner!==null;
+      btn.querySelector(".hand-value").textContent=folded?"收起":v;
+      btn.classList.toggle("selected",selected===h);
+      btn.setAttribute("aria-pressed",selected===h?"true":"false");
+      var pv=btn.querySelector(".hand-preview");
+      if(selected&&side!==state.turn&&!folded&&state.winner===null){
+        var p=preview(selected,h);
+        pv.textContent=(p==="fold")?"→ 收起":"→ "+p;
+        pv.hidden=false;
+        btn.classList.add("targetable");
+      }else{
+        pv.hidden=true;
+        btn.classList.remove("targetable");
+      }
+    });
+    sideEls[0].classList.toggle("active",state.turn===0&&state.winner===null);
+    sideEls[1].classList.toggle("active",state.turn===1&&state.winner===null);
+    if(state.winner!==null){
+      turnbar.textContent=NAMES[state.winner]+" 获胜！";
+      turnbar.className="turnbar win";
+    }else{
+      turnbar.textContent="轮到 "+NAMES[state.turn];
+      turnbar.className="turnbar hot";
+    }
+    led.classList.toggle("on",state.winner===null);
+    undoBtn.disabled=state.history.length===0;
+  }
+
+  function applyMove(att,tgt,record){
+    if(record!==false){state.history.push({hands:{A:state.hands.A,B:state.hands.B,C:state.hands.C,D:state.hands.D},turn:state.turn,log:state.log.slice()});}
+    var before=state.hands[att],tv=state.hands[tgt],t=before+tv;
+    state.hands[att]=t>10?t-10:t;
+    var after=state.hands[att];
+    for(var s=0;s<2;s++){
+      if(SIDES[s].every(function(h){return state.hands[h]===10;})){state.winner=s;break;}
+    }
+    var msg=att+"("+before+") 碰 "+tgt+"("+tv+")：";
+    if(t===10)msg+="正好 10，"+att+" 收起";
+    else if(t>10)msg+=t+" 超过 10，留 "+after;
+    else msg+=att+" 变 "+after;
+    if(state.winner!==null){msg+="。"+NAMES[state.winner]+" 获胜！";}
+    state.log.push(msg);if(state.log.length>2)state.log.shift();
+    selected=null;
+    if(state.winner===null){state.turn=1-state.turn;autoSelectSingle();}
+    save();render();
+    setStatus(msg);
+  }
+
+  function onHand(h){
+    if(mode==="camera")return;
+    if(state.winner!==null)return;
+    if(state.hands[h]===10)return;
+    if(sideOf(h)===state.turn){
+      selected=(selected===h)?null:h;
+      render();promptStatus();
+    }else{
+      if(!selected){setStatus("先点自己的一只手出击");return;}
+      applyMove(selected,h);
+    }
+  }
+
+  function undo(){
+    if(!state.history.length)return;
+    var prev=state.history.pop();
+    state.hands=prev.hands;state.turn=prev.turn;state.winner=null;state.log=prev.log||[];
+    selected=null;autoSelectSingle();
+    save();render();setStatus("已悔棋，回到上一步。");
+  }
+  function restart(){
+    state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null,log:[]};
+    selected=null;
+    save();render();setStatus("新的一局，玩家1 先手。");
+  }
+
+  HANDS.forEach(function(h){els[h].addEventListener("click",function(){onHand(h);});});
+  undoBtn.addEventListener("click",undo);
+  restartBtn.addEventListener("click",restart);
+  document.addEventListener("keydown",function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    var k=e.key.toUpperCase();
+    if(k==="ESCAPE"){if(mode!=="camera"){selected=null;render();promptStatus();}e.preventDefault();}
+    else if(k==="Z"){undo();e.preventDefault();}
+    else if(k==="R"){restart();e.preventDefault();}
+    else if(HANDS.indexOf(k)>=0){onHand(k);e.preventDefault();}
+  });
+
+  function setMode(m){
+    mode=m;selected=null;
+    if(m==="hotseat"){autoSelectSingle();render();promptStatus();}
+    else{render();}
+  }
+
+  load();autoSelectSingle();render();promptStatus();
+
+  window.PengShuCore={
+    get state(){return state;},
+    get mode(){return mode;},
+    NAMES:NAMES,SIDES:SIDES,HANDS:HANDS,
+    sideOf:sideOf,live:live,total:total,preview:preview,
+    bump:applyMove,undo:undo,restart:restart,
+    setStatus:setStatus,setMode:setMode
+  };
+})();
+</script>
+<script src="camera.js"></script>
+</body>
+</html>
