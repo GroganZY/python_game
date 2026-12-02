@@ -1,0 +1,84 @@
+import io
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import NUMBERS
+
+
+def reset(**hands):
+    NUMBERS.state = {"A": 1, "B": 1, "C": 1, "D": 1}
+    NUMBERS.state.update(hands)
+    NUMBERS.game_running = True
+
+
+def run_turn(side, inputs, **hands):
+    reset(**hands)
+    with patch("builtins.input", side_effect=inputs), redirect_stdout(io.StringIO()) as out:
+        NUMBERS.take_turn(side)
+    return out.getvalue()
+
+
+class BumpRules(unittest.TestCase):
+    def test_attacker_absorbs_defender_unchanged(self):
+        run_turn(0, ["A", "C"], A=2, C=3)
+        self.assertEqual(NUMBERS.state, {"A": 5, "B": 1, "C": 3, "D": 1})
+
+    def test_exactly_ten_folds_hand(self):
+        run_turn(0, ["A", "C"], A=5, C=5)
+        self.assertEqual(NUMBERS.state["A"], 10)
+        self.assertFalse(NUMBERS.won(0))
+        self.assertTrue(NUMBERS.game_running)
+
+    def test_over_ten_subtracts_ten(self):
+        run_turn(0, ["A", "C"], A=8, C=7)
+        self.assertEqual(NUMBERS.state["A"], 5)
+
+    def test_both_folded_wins(self):
+        run_turn(0, ["B", "C"], A=10, B=5, C=5)
+        self.assertTrue(NUMBERS.won(0))
+        self.assertFalse(NUMBERS.game_running)
+
+    def test_player2_mirror(self):
+        run_turn(1, ["C", "A"], C=2, A=3)
+        self.assertEqual(NUMBERS.state, {"A": 3, "B": 1, "C": 5, "D": 1})
+
+
+class TurnInput(unittest.TestCase):
+    def test_single_live_hand_auto_used(self):
+        reset(A=10, B=3, C=2)
+        with patch("builtins.input", side_effect=["C"]) as mock_input, redirect_stdout(io.StringIO()):
+            NUMBERS.take_turn(0)
+        self.assertEqual(NUMBERS.state["B"], 5)
+        self.assertEqual(mock_input.call_count, 1)
+
+    def test_invalid_hand_retries(self):
+        text = run_turn(0, ["X", "C", "A", "C"])
+        self.assertIn("User_input_error", text)
+        self.assertEqual(NUMBERS.state["A"], 2)
+
+    def test_lowercase_rejected(self):
+        text = run_turn(0, ["a", "C", "A", "C"])
+        self.assertIn("User_input_error", text)
+        self.assertEqual(NUMBERS.state["A"], 2)
+
+    def test_folded_target_illegal_then_retry(self):
+        text = run_turn(0, ["A", "C", "A", "D"], A=5, C=10, D=2)
+        self.assertIn("非法操作", text)
+        self.assertEqual(NUMBERS.state["A"], 7)
+
+
+class FullGame(unittest.TestCase):
+    def test_player1_wins_scripted_game(self):
+        reset()
+        moves = "A C C B A D C B A D C B A D C B A C C B C C B C".split()
+        with patch("builtins.input", side_effect=moves), redirect_stdout(io.StringIO()) as out:
+            NUMBERS.game()
+        text = out.getvalue()
+        self.assertIn("the winner is 玩家1", text)
+        self.assertEqual(NUMBERS.state["A"], 10)
+        self.assertEqual(NUMBERS.state["B"], 10)
+
+
+if __name__ == "__main__":
+    unittest.main()
