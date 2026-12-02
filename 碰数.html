@@ -244,19 +244,34 @@
   .cam{position:relative;width:100%;aspect-ratio:4/3;background:#05070c;border-radius:6px;overflow:hidden;}
   .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1);background:#05070c;}
   .cam-overlay{position:absolute;inset:0;z-index:2;}
-  .pad{
-    position:absolute;top:10px;width:74px;height:74px;pointer-events:none;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-    background:rgba(20,22,31,.5);border:2px solid var(--gold);border-radius:14px;
-    color:var(--gold);font-family:var(--round);
-    box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.4);
+  .opp{
+    position:absolute;top:8px;z-index:2;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    transition:transform .45s cubic-bezier(.34,1.4,.5,1);
   }
-  #pad-C{left:10px;}
-  #pad-D{right:10px;}
-  .pad-tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;opacity:.9;}
-  .pad-val{font-size:1.9rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
-  .pad.folded{border-style:dashed;border-color:var(--fold);color:var(--fold);background:rgba(20,22,31,.4);}
-  .pad.folded .pad-val{font-size:1rem;font-family:var(--cjk);}
+  #opp-C{left:10px;}
+  #opp-D{right:10px;}
+  .opp-hand{width:62px;height:62px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));}
+  .opp-hand svg{width:100%;height:100%;display:block;}
+  .opp.folded .opp-hand{opacity:.45;}
+  .opp-ring{
+    width:52px;height:52px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    border:3px solid #e8862a;background:rgba(10,12,18,.62);
+    color:#ffb066;font-family:var(--round);
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45);
+  }
+  .ring-val{font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .opp.folded .opp-ring{border-style:dashed;border-color:var(--fold);color:var(--fold);box-shadow:none;}
+  .opp.folded .ring-val{font-size:.95rem;font-family:var(--cjk);}
+  .opp.reaching{transform:translateY(46px) scale(1.06);}
+  .probes{position:absolute;inset:0;z-index:3;pointer-events:none;}
+  .probe{
+    position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
+    background:rgba(255,255,255,.85);border:1.5px solid #2f6fd0;display:none;
+    box-shadow:0 0 6px rgba(47,111,208,.7);
+  }
+  .probe.palm{width:12px;height:12px;margin:-6px 0 0 -6px;background:rgba(47,111,208,.85);border-color:#fff;}
   .handbadge{
     position:absolute;z-index:3;display:none;align-items:center;gap:5px;
     transform:translate(-50%,-100%);pointer-events:none;
@@ -266,11 +281,6 @@
   }
   .handbadge i{font-style:normal;font-size:.72rem;font-weight:700;opacity:.85;}
   .handbadge b{font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
-  .pointer{
-    position:absolute;z-index:3;width:14px;height:14px;margin:-7px 0 0 -7px;
-    border-radius:50%;background:rgba(47,111,208,.9);border:2px solid #fff;
-    display:none;pointer-events:none;box-shadow:0 0 8px rgba(47,111,208,.8);
-  }
   .cam-msg{
     position:absolute;left:0;right:0;bottom:0;z-index:4;
     background:rgba(10,12,18,.74);color:var(--lcd);
@@ -279,6 +289,30 @@
   .cam-controls{padding-top:12px;}
   .cam-controls .btn{font-size:.82rem;padding:10px 13px;}
   #camSwap.on{background:linear-gradient(var(--gold),var(--gold-deep));color:#3a2c05;}
+
+  /* ---------- 记分牌 + 最近两步 ---------- */
+  .cam-board{position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;}
+  .score{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--round);}
+  .score-cell{
+    display:flex;align-items:baseline;gap:4px;
+    background:rgba(255,255,255,.22);border:1.5px solid var(--ink-soft);border-radius:10px;
+    padding:3px 10px;color:var(--ink);
+  }
+  .score-cell i{font-style:normal;font-size:.68rem;font-weight:700;color:var(--ink-soft);}
+  .score-cell b{font-size:1.25rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .score-cell.mine b{color:#2f6fd0;}
+  .score-cell.oppc b{color:#c96a10;}
+  .score-cell.folded{opacity:.6;border-style:dashed;}
+  .score-cell.folded b{font-size:.85rem;font-family:var(--cjk);}
+  .score-sep{width:2px;height:20px;background:var(--ink-soft);opacity:.4;border-radius:1px;}
+  .movelog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-height:2.7em;}
+  .movelog li{
+    font-size:.72rem;line-height:1.35;color:var(--ink);
+    background:rgba(255,255,255,.16);border-radius:6px;padding:2px 8px;
+    font-variant-numeric:tabular-nums;
+  }
+  .movelog li:last-child{background:rgba(242,177,52,.28);font-weight:700;}
+  .movelog:empty::before{content:"还没有出招。";font-size:.72rem;color:var(--ink-soft);}
 
   @media (max-width:360px){
     .hand{min-height:84px;}
@@ -336,14 +370,29 @@
           <div class="cam">
             <video id="camVideo" playsinline muted></video>
             <div class="cam-overlay" id="camOverlay">
-              <div class="pad" id="pad-C"><span class="pad-tag">C</span><span class="pad-val">1</span></div>
-              <div class="pad" id="pad-D"><span class="pad-tag">D</span><span class="pad-val">1</span></div>
+              <div class="opp" id="opp-C">
+                <div class="opp-hand" id="oppHand-C"></div>
+                <div class="opp-ring" id="ring-C"><span class="ring-val">1</span></div>
+              </div>
+              <div class="opp" id="opp-D">
+                <div class="opp-hand" id="oppHand-D"></div>
+                <div class="opp-ring" id="ring-D"><span class="ring-val">1</span></div>
+              </div>
               <div class="handbadge" id="badge-A"><i>A</i><b>1</b></div>
               <div class="handbadge" id="badge-B"><i>B</i><b>1</b></div>
-              <div class="pointer" id="ptr-0"></div>
-              <div class="pointer" id="ptr-1"></div>
+              <div class="probes" id="probes"></div>
             </div>
             <div class="cam-msg" id="camMsg">点「开启摄像头」开始对战。</div>
+          </div>
+          <div class="cam-board">
+            <div class="score" id="score" aria-label="记分牌">
+              <span class="score-cell mine" id="score-A"><i>A</i><b>1</b></span>
+              <span class="score-cell mine" id="score-B"><i>B</i><b>1</b></span>
+              <span class="score-sep" aria-hidden="true"></span>
+              <span class="score-cell oppc" id="score-C"><i>C</i><b>1</b></span>
+              <span class="score-cell oppc" id="score-D"><i>D</i><b>1</b></span>
+            </div>
+            <ol class="movelog" id="movelog"></ol>
           </div>
         </div>
       </div>
@@ -377,7 +426,7 @@
   var NAMES=["玩家1","玩家2"];
   var KEY="pengshu-pocket-v1";
 
-  var state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null};
+  var state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null,log:[]};
   var selected=null;
   var mode="hotseat";
 
@@ -396,7 +445,7 @@
   function preview(att,tgt){var t=total(att,tgt);if(t===10)return "fold";if(t>10)t-=10;return t;}
 
   function save(){
-    try{localStorage.setItem(KEY,JSON.stringify({hands:state.hands,turn:state.turn,history:state.history,winner:state.winner}));}catch(e){}
+    try{localStorage.setItem(KEY,JSON.stringify({hands:state.hands,turn:state.turn,history:state.history,winner:state.winner,log:state.log}));}catch(e){}
   }
   function load(){
     try{
@@ -409,6 +458,7 @@
       state.turn=(d.turn===1)?1:0;
       state.history=Array.isArray(d.history)?d.history:[];
       state.winner=(d.winner===0||d.winner===1)?d.winner:null;
+      state.log=Array.isArray(d.log)?d.log.filter(function(x){return typeof x==="string";}):[];
     }catch(e){}
   }
 
@@ -462,7 +512,7 @@
   }
 
   function applyMove(att,tgt,record){
-    if(record!==false){state.history.push({hands:{A:state.hands.A,B:state.hands.B,C:state.hands.C,D:state.hands.D},turn:state.turn});}
+    if(record!==false){state.history.push({hands:{A:state.hands.A,B:state.hands.B,C:state.hands.C,D:state.hands.D},turn:state.turn,log:state.log.slice()});}
     var before=state.hands[att],tv=state.hands[tgt],t=before+tv;
     state.hands[att]=t>10?t-10:t;
     var after=state.hands[att];
@@ -473,10 +523,11 @@
     if(t===10)msg+="正好 10，"+att+" 收起";
     else if(t>10)msg+=t+" 超过 10，留 "+after;
     else msg+=att+" 变 "+after;
+    if(state.winner!==null){msg+="。"+NAMES[state.winner]+" 获胜！";}
+    state.log.push(msg);if(state.log.length>2)state.log.shift();
     selected=null;
     if(state.winner===null){state.turn=1-state.turn;autoSelectSingle();}
     save();render();
-    if(state.winner!==null){msg+="。"+NAMES[state.winner]+" 获胜！";}
     setStatus(msg);
   }
 
@@ -496,12 +547,12 @@
   function undo(){
     if(!state.history.length)return;
     var prev=state.history.pop();
-    state.hands=prev.hands;state.turn=prev.turn;state.winner=null;
+    state.hands=prev.hands;state.turn=prev.turn;state.winner=null;state.log=prev.log||[];
     selected=null;autoSelectSingle();
     save();render();setStatus("已悔棋，回到上一步。");
   }
   function restart(){
-    state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null};
+    state={hands:{A:1,B:1,C:1,D:1},turn:0,history:[],winner:null,log:[]};
     selected=null;
     save();render();setStatus("新的一局，玩家1 先手。");
   }
