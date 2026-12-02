@@ -70,12 +70,48 @@ def game():
         print("the winner is 玩家2")
 
 
+def serve_camera():
+    import pathlib
+    import webbrowser
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import quote
+
+    root = pathlib.Path(__file__).resolve().parent
+    html = root / "碰数.html"
+    if not html.exists():
+        raise SystemExit("找不到 碰数.html，请确认它与 NUMBERS.py 在同一目录")
+
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    SimpleHTTPRequestHandler.extensions_map.update({
+        ".js": "text/javascript",
+        ".wasm": "application/wasm",
+        ".task": "application/octet-stream",
+    })
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    url = "http://127.0.0.1:%d/%s?mode=camera" % (port, quote("碰数.html"))
+    print("摄像头对战已启动：%s" % url)
+    print("在浏览器里点「开启摄像头」即可游玩；按 Ctrl+C 退出并关闭本地服务。")
+    webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n已退出摄像头对战。")
+    finally:
+        server.server_close()
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="碰数游戏")
-    parser.add_argument("--gui", action="store_true", help="打开图形界面（碰数.html）")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--gui", action="store_true", help="打开图形界面（碰数.html）")
+    group.add_argument("--camera", action="store_true", help="启动摄像头对战（本地服务 + 浏览器）")
     args = parser.parse_args()
-    if args.gui:
+    if args.camera:
+        serve_camera()
+    elif args.gui:
         import pathlib
         import webbrowser
         html = pathlib.Path(__file__).resolve().with_name("碰数.html")

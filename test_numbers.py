@@ -111,6 +111,34 @@ class Entry(unittest.TestCase):
             NUMBERS.main()
         mock_game.assert_called_once()
 
+    def test_camera_routes_to_server_not_terminal(self):
+        with patch("sys.argv", ["NUMBERS.py", "--camera"]), \
+             patch("NUMBERS.serve_camera") as mock_serve, \
+             patch("NUMBERS.game") as mock_game:
+            NUMBERS.main()
+        mock_serve.assert_called_once()
+        mock_game.assert_not_called()
+
+    def test_camera_and_gui_mutually_exclusive(self):
+        with patch("sys.argv", ["NUMBERS.py", "--gui", "--camera"]), \
+             redirect_stdout(io.StringIO()), patch("sys.stderr", io.StringIO()):
+            with self.assertRaises(SystemExit):
+                NUMBERS.main()
+
+    def test_serve_camera_opens_localhost_camera_url(self):
+        from unittest.mock import MagicMock
+        fake = MagicMock()
+        fake.server_address = ("127.0.0.1", 8123)
+        fake.serve_forever.side_effect = KeyboardInterrupt
+        with patch("http.server.ThreadingHTTPServer", return_value=fake) as mock_srv, \
+             patch("webbrowser.open") as mock_open, redirect_stdout(io.StringIO()):
+            NUMBERS.serve_camera()
+        self.assertEqual(mock_srv.call_args[0][0], ("127.0.0.1", 0))
+        url = mock_open.call_args[0][0]
+        self.assertTrue(url.startswith("http://127.0.0.1:8123/"), url)
+        self.assertTrue(url.endswith("?mode=camera"), url)
+        fake.server_close.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
