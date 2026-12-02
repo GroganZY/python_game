@@ -251,7 +251,7 @@
   }
   #opp-C{left:10px;}
   #opp-D{right:10px;}
-  .opp-hand{width:62px;height:62px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));transition:transform .45s cubic-bezier(.34,1.4,.5,1);transform-origin:top center;}
+  .opp-hand{width:62px;height:62px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));transition:transform .45s cubic-bezier(.34,1.4,.5,1);transform-origin:center;}
   .opp-hand svg{width:100%;height:100%;display:block;}
   .opp.folded .opp-hand{opacity:.45;}
   .opp-ring{
@@ -261,10 +261,26 @@
     color:#ffb066;font-family:var(--round);
     box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1);
   }
-  .ring-val{font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .ring-val{display:inline-block;font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
   .opp.folded .opp-ring{border-style:dashed;border-color:var(--fold);color:var(--fold);box-shadow:none;}
   .opp.folded .ring-val{font-size:.95rem;font-family:var(--cjk);}
-  .opp.reaching .opp-hand{transform:translateY(22px) scale(1.1);}
+  .opp.reaching{z-index:4;}
+  @keyframes valpop{
+    0%{transform:scale(1);}
+    35%{transform:scale(1.5);text-shadow:0 0 12px currentColor;}
+    100%{transform:scale(1);}
+  }
+  .ring-val.pop,.handbadge b.pop{animation:valpop .5s cubic-bezier(.34,1.4,.5,1);}
+  @keyframes badgepulse{
+    0%{box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55),0 0 0 0 rgba(232,134,42,.8);}
+    100%{box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55),0 0 0 14px rgba(232,134,42,0);}
+  }
+  .handbadge.tapped{animation:badgepulse .6s ease-out;}
+  @keyframes ringpulse{
+    0%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1),0 0 0 0 rgba(246,239,221,.7);}
+    100%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px rgba(232,134,42,.45),inset 0 0 0 2px rgba(255,255,255,.1),0 0 0 14px rgba(246,239,221,0);}
+  }
+  .opp-ring.tapped{animation:ringpulse .6s ease-out;}
   .cam-guide{
     position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:1;pointer-events:none;
     border:2px dashed rgba(246,239,221,.32);border-radius:26px;padding:22px 30px;text-align:center;
@@ -298,7 +314,7 @@
     border:5px solid transparent;border-top-color:#2f6fd0;
   }
   .handbadge i{font-style:normal;font-size:.72rem;font-weight:700;opacity:.85;}
-  .handbadge b{font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+  .handbadge b{display:inline-block;font-size:1.35rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
   .cam-msg{
     position:absolute;left:0;right:0;bottom:0;z-index:4;
     background:rgba(10,12,18,.74);color:var(--lcd);

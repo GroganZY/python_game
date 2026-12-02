@@ -34,6 +34,8 @@
   var dwell = { C: 0, D: 0 }, locked = { C: false, D: false };
   var aiTimer = 0, reachTimer = 0;
   var svgCache = { C: null, D: null };
+  var valCache = { A: null, B: null, C: null, D: null };
+  var handPos = { A: null, B: null };
   var logKey = null;
 
   function mapHand(label){
@@ -98,10 +100,21 @@
 
   function setMsg(t){ camMsg.textContent = t; }
 
+  function flash(el, cls){
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    el.addEventListener("animationend", function(){ el.classList.remove(cls); }, { once: true });
+  }
+  function tapEl(h){ flash(h === "A" || h === "B" ? badges[h] : ring[h], "tapped"); }
+
   function refreshHud(wait){
     ["C","D"].forEach(function(h){
       var v = core.state.hands[h], folded = (v===10);
-      ring[h].querySelector(".ring-val").textContent = v;
+      var rv = ring[h].querySelector(".ring-val");
+      rv.textContent = v;
+      if(valCache[h]!==null && valCache[h]!==v) flash(rv, "pop");
+      valCache[h]=v;
       opp[h].classList.toggle("folded", folded);
       if(svgCache[h]!==v){ oppHand[h].innerHTML = handSVG(v, h==="D"); svgCache[h]=v; }
     });
@@ -111,7 +124,11 @@
       score[h].classList.toggle("folded", folded);
     });
     ["A","B"].forEach(function(h){
-      badges[h].querySelector("b").textContent = (core.state.hands[h]===10?"收起":core.state.hands[h]);
+      var v = core.state.hands[h];
+      var bb = badges[h].querySelector("b");
+      bb.textContent = (v===10?"收起":v);
+      if(valCache[h]!==null && valCache[h]!==v) flash(bb, "pop");
+      valCache[h]=v;
       badges[h].querySelector("i").textContent = h;
     });
     var key = core.state.log.join("|");
@@ -145,18 +162,42 @@
         if(score>bestScore){bestScore=score;best=[a,t];}
       });
     });
-    if(best){
-      var el = opp[best[0]];
-      el.classList.add("reaching");
-      clearTimeout(reachTimer);
-      reachTimer=setTimeout(function(){ el.classList.remove("reaching"); }, 600);
-      core.bump(best[0], best[1], false);
+    if(best) reach(best[0], best[1]);
+  }
+
+  function fallbackPos(t){
+    var r = overlay.getBoundingClientRect();
+    return { x: r.width * (t === "A" ? 0.34 : 0.66), y: r.height * 0.68 };
+  }
+  /* 探手伸向被碰那只手，转 180° 指尖朝下落在名牌侧旁，碰上才结算 */
+  function reach(a, t){
+    var el = oppHand[a];
+    var orect = overlay.getBoundingClientRect();
+    var hr = el.getBoundingClientRect();
+    var fx = (hr.left + hr.right) / 2 - orect.left, fy = (hr.top + hr.bottom) / 2 - orect.top;
+    var to = handPos[t] || fallbackPos(t);
+    var side = to.x > orect.width / 2 ? -64 : 64;
+    var dx = to.x + side - fx, dy = to.y - 40 - fy;
+    opp[a].classList.add("reaching");
+    el.style.transform = "translate(" + dx + "px," + dy + "px) rotate(180deg) scale(1.06)";
+    clearTimeout(reachTimer);
+    reachTimer = setTimeout(function(){
+      if(core.state.winner !== null || core.state.turn !== 1){ home(a); return; }
+      core.bump(a, t, false);
       refreshHud(false);
-    }
+      tapEl(t);
+      reachTimer = setTimeout(function(){ home(a); }, 240);
+    }, 460);
+  }
+  function home(a){
+    oppHand[a].style.transform = "";
+    clearTimeout(reachTimer);
+    reachTimer = setTimeout(function(){ opp[a].classList.remove("reaching"); }, 460);
   }
 
   function touch(hand, pad, inside){
     core.bump(hand, pad, true);
+    tapEl(pad);
     locked[pad]=true; dwell[pad]=0;
     /* 同帧被同时碰到的其它圈也算已出招，须离圈再伸 */
     ["C","D"].forEach(function(h){
@@ -181,6 +222,7 @@
       pts.push(toScreen(p, rect));
       hands.push({h:h, pts:pts});
       var sp = toScreen(p, rect);
+      handPos[h] = sp;
       var badge = badges[h];
       badge.style.display="flex";
       badge.style.left = sp.x+"px"; badge.style.top = (sp.y-14)+"px";
@@ -292,6 +334,7 @@
     badges.A.style.display="none"; badges.B.style.display="none";
     guide.hidden=true;
     opp.C.classList.remove("reaching"); opp.D.classList.remove("reaching");
+    oppHand.C.style.transform=""; oppHand.D.style.transform="";
     dwell={C:0,D:0}; locked={C:false,D:false};
   }
 
