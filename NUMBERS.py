@@ -70,5 +70,21 @@ def game():
         print("the winner is 玩家2")
 
 
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="碰数游戏")
+    parser.add_argument("--gui", action="store_true", help="打开图形界面（碰数.html）")
+    args = parser.parse_args()
+    if args.gui:
+        import pathlib
+        import webbrowser
+        html = pathlib.Path(__file__).resolve().with_name("碰数.html")
+        if not html.exists():
+            raise SystemExit("找不到 碰数.html，请确认它与 NUMBERS.py 在同一目录")
+        webbrowser.open(html.as_uri())
+    else:
+        game()
+
+
 if __name__ == "__main__":
-    game()
+    main()

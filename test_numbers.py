@@ -94,5 +94,23 @@ class FullGame(unittest.TestCase):
         self.assertEqual(NUMBERS.state["B"], 10)
 
 
+class Entry(unittest.TestCase):
+    def test_gui_opens_html_not_terminal(self):
+        with patch("sys.argv", ["NUMBERS.py", "--gui"]), \
+             patch("webbrowser.open") as mock_open, \
+             patch("NUMBERS.game") as mock_game:
+            NUMBERS.main()
+        mock_game.assert_not_called()
+        self.assertTrue(mock_open.called)
+        uri = mock_open.call_args[0][0]
+        self.assertTrue(uri.startswith("file://"))
+        self.assertTrue(uri.endswith(".html"))
+
+    def test_default_runs_terminal(self):
+        with patch("sys.argv", ["NUMBERS.py"]), patch("NUMBERS.game") as mock_game:
+            NUMBERS.main()
+        mock_game.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
