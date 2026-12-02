@@ -155,9 +155,13 @@
     }
   }
 
-  function touch(hand, pad){
+  function touch(hand, pad, inside){
     core.bump(hand, pad, true);
     locked[pad]=true; dwell[pad]=0;
+    /* 同帧被同时碰到的其它圈也算已出招，须离圈再伸 */
+    ["C","D"].forEach(function(h){
+      if(h!==pad && inside[h]){ locked[h]=true; dwell[h]=0; }
+    });
     clearTimeout(aiTimer);
     aiTimer=setTimeout(aiMove, 900);
   }
@@ -188,30 +192,30 @@
     var required = core.live(0);
     var wait = started && core.state.winner===null && core.state.turn===0 &&
                !required.every(function(h){return detected[h];});
-    var canTouch = started && core.state.winner===null && core.state.turn===0 && !wait;
 
+    /* presence 每帧都测：锁只能由手真正离圈解除，电脑回合停留不算离圈 */
+    var inside = { C: false, D: false }, hitHand = { C: null, D: null };
     ["C","D"].forEach(function(padH){
-      if(core.state.hands[padH]===10){ dwell[padH]=0; locked[padH]=false; return; }
+      if(core.state.hands[padH]===10) return;
       var r = ring[padH].getBoundingClientRect();
       var cx=(r.left+r.right)/2-orect.left, cy=(r.top+r.bottom)/2-orect.top, rad=r.width/2;
-      var hit=false, hitHand=null;
-      if(canTouch){
-        hands.forEach(function(o){
-          if(hit || core.state.hands[o.h]===10) return;
-          o.pts.forEach(function(pt){
-            if(hit) return;
-            var dx=pt.x-cx, dy=pt.y-cy;
-            if(dx*dx+dy*dy <= rad*rad){ hit=true; hitHand=o.h; }
-          });
+      hands.forEach(function(o){
+        o.pts.forEach(function(pt){
+          var dx=pt.x-cx, dy=pt.y-cy;
+          if(dx*dx+dy*dy <= rad*rad){
+            inside[padH]=true;
+            if(!hitHand[padH] && core.state.hands[o.h]!==10) hitHand[padH]=o.h;
+          }
         });
-      }
-      if(hit){
-        if(locked[padH]) return;
-        if(!dwell[padH]) dwell[padH]=now;
-        else if(now-dwell[padH]>DWELL){ touch(hitHand, padH); }
-      }else{
-        dwell[padH]=0; locked[padH]=false;
-      }
+      });
+    });
+    ["C","D"].forEach(function(padH){
+      if(core.state.hands[padH]===10){ dwell[padH]=0; locked[padH]=false; return; }
+      if(!inside[padH]){ dwell[padH]=0; locked[padH]=false; return; }
+      var can = started && core.state.winner===null && core.state.turn===0 && !wait;
+      if(!can || locked[padH] || !hitHand[padH]){ dwell[padH]=0; return; }
+      if(!dwell[padH]) dwell[padH]=now;
+      else if(now-dwell[padH]>DWELL){ touch(hitHand[padH], padH, inside); }
     });
     refreshHud(wait);
   }
