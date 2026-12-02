@@ -33,6 +33,7 @@
   var startSeq = 0;
   var landmarker = null, raf = 0, stream = null;
   var dwell = { C: 0, D: 0 }, locked = { C: false, D: false };
+  var lockHand = { C: null, D: null };
   var aiTimer = 0, reachTimer = 0;
   var svgCache = { C: null, D: null };
   var valCache = { A: null, B: null, C: null, D: null };
@@ -212,13 +213,13 @@
     }
   }
 
-  function touch(hand, pad, inside){
+  function touch(hand, pad, inside, hitHand){
     core.bump(hand, pad, true);
     tapEl(pad);
-    locked[pad]=true; dwell[pad]=0;
+    locked[pad]=true; lockHand[pad]=hand; dwell[pad]=0;
     /* 同帧被同时碰到的其它圈也算已出招，须离圈再伸 */
     ["C","D"].forEach(function(h){
-      if(h!==pad && inside[h]){ locked[h]=true; dwell[h]=0; }
+      if(h!==pad && inside[h] && hitHand[h]){ locked[h]=true; lockHand[h]=hitHand[h]; dwell[h]=0; }
     });
     clearTimeout(aiTimer);
     aiTimer=setTimeout(aiMove, 900);
@@ -275,12 +276,18 @@
       });
     });
     ["C","D"].forEach(function(padH){
-      if(core.state.hands[padH]===10){ dwell[padH]=0; locked[padH]=false; return; }
-      if(!inside[padH]){ dwell[padH]=0; locked[padH]=false; return; }
+      if(core.state.hands[padH]===10){ dwell[padH]=0; locked[padH]=false; lockHand[padH]=null; return; }
+      /* 解锁必须亲眼看到出招那只手在圈外；跟踪看丢了不算离圈 */
+      if(locked[padH]){
+        var lh = lockHand[padH];
+        if(detected[lh] && !inside[padH]){ locked[padH]=false; lockHand[padH]=null; dwell[padH]=0; }
+        else { dwell[padH]=0; return; }
+      }
+      if(!inside[padH]){ dwell[padH]=0; return; }
       var can = started && core.state.winner===null && core.state.turn===0 && !wait;
-      if(!can || locked[padH] || !hitHand[padH]){ dwell[padH]=0; return; }
+      if(!can || !hitHand[padH]){ dwell[padH]=0; return; }
       if(!dwell[padH]) dwell[padH]=now;
-      else if(now-dwell[padH]>DWELL){ touch(hitHand[padH], padH, inside); }
+      else if(now-dwell[padH]>DWELL){ touch(hitHand[padH], padH, inside, hitHand); }
     });
     refreshHud(wait);
     ensureAi();
@@ -367,7 +374,7 @@
     guide.hidden=true;
     opp.C.classList.remove("reaching"); opp.D.classList.remove("reaching");
     oppHand.C.style.transform=""; oppHand.D.style.transform="";
-    dwell={C:0,D:0}; locked={C:false,D:false};
+    dwell={C:0,D:0}; locked={C:false,D:false}; lockHand={C:null,D:null};
   }
 
   function toCamera(){
