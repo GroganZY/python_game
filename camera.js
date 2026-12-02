@@ -30,6 +30,7 @@
 
   var swap = false;
   var started = false, starting = false;
+  var startSeq = 0;
   var landmarker = null, raf = 0, stream = null;
   var dwell = { C: 0, D: 0 }, locked = { C: false, D: false };
   var aiTimer = 0, reachTimer = 0;
@@ -155,6 +156,7 @@
   }
 
   function aiMove(){
+    aiTimer=0;
     if(core.state.winner!==null || core.state.turn!==1) return;
     var ai = core.live(1), me = core.live(0);
     if(!ai.length || !me.length) return;
@@ -188,6 +190,7 @@
     el.style.transform = "translate(" + dx + "px," + dy + "px) rotate(180deg) scale(1.06)";
     clearTimeout(reachTimer);
     reachTimer = setTimeout(function(){
+      reachTimer=0;
       if(core.state.winner !== null || core.state.turn !== 1){ home(a); return; }
       if(missing()){ home(a); aiTimer=setTimeout(aiMove, 250); return; }
       core.bump(a, t, false);
@@ -197,9 +200,16 @@
     }, 460);
   }
   function home(a){
+    reachTimer=0;
     oppHand[a].style.transform = "";
     clearTimeout(reachTimer);
-    reachTimer = setTimeout(function(){ opp[a].classList.remove("reaching"); }, 460);
+    reachTimer = setTimeout(function(){ reachTimer=0; opp[a].classList.remove("reaching"); }, 460);
+  }
+  /* 轮到电脑且没有待办任务时挂上出招timer：续局/悔棋回到电脑回合也接得上 */
+  function ensureAi(){
+    if(core.state.winner===null && core.state.turn===1 && !aiTimer && !reachTimer){
+      aiTimer=setTimeout(aiMove, 900);
+    }
   }
 
   function touch(hand, pad, inside){
@@ -273,6 +283,7 @@
       else if(now-dwell[padH]>DWELL){ touch(hitHand[padH], padH, inside); }
     });
     refreshHud(wait);
+    ensureAi();
   }
 
   function loop(t){
@@ -297,14 +308,18 @@
   function start(){
     if(started||starting) return;
     starting=true;
+    var seq=++startSeq;
+    function stale(){ return seq!==startSeq; }
     setMsg("正在开启摄像头…");
     Promise.resolve()
       .then(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false}); })
       .then(function(s){
+        if(stale()){ s.getTracks().forEach(function(t){t.stop();}); return Promise.reject(new Error("cancelled")); }
         stream=s; video.srcObject=s; return video.play();
       })
       .then(loadBundle)
       .then(function(){
+        if(stale()) return Promise.reject(new Error("cancelled"));
         var V=window.MediaPipeVision;
         return V.FilesetResolver.forVisionTasks("vendor/mediapipe/wasm")
           .then(function(fs){
@@ -324,12 +339,14 @@
           });
       })
       .then(function(lm){
+        if(stale()){ try{lm.close();}catch(e){} return; }
         landmarker=lm; started=true; starting=false;
         btnStart.disabled=true;
         setMsg("摄像头已开启，跟踪双手中…");
         raf=requestAnimationFrame(loop);
       })
       .catch(function(e){
+        if(stale()) return;
         starting=false;
         stop();
         setMsg("无法开启摄像头："+(e && e.message ? e.message : e)+"。摄像头模式请用 python3 NUMBERS.py --camera 启动。");
@@ -338,8 +355,10 @@
 
   function stop(){
     started=false; starting=false;
+    startSeq++;
     cancelAnimationFrame(raf);
     clearTimeout(aiTimer); clearTimeout(reachTimer);
+    aiTimer=0; reachTimer=0;
     if(landmarker){ try{landmarker.close();}catch(e){} landmarker=null; }
     if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream=null; }
     video.srcObject=null;
@@ -357,6 +376,7 @@
     modeCam.classList.add("on"); modeHot.classList.remove("on");
     core.setMode("camera");
     refreshHud(false);
+    ensureAi();
     setMsg("点「开启摄像头」开始对战。");
   }
   function toHotseat(){
