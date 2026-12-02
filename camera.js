@@ -35,6 +35,8 @@
   var dwell = { C: 0, D: 0 }, locked = { C: false, D: false };
   var lockHand = { C: null, D: null };
   var aiTimer = 0, reachTimer = 0;
+  var chase = null;
+  var tags = { C: document.getElementById("tag-C"), D: document.getElementById("tag-D") };
   var svgCache = { C: null, D: null };
   var valCache = { A: null, B: null, C: null, D: null };
   var handPos = { A: null, B: null };
@@ -116,10 +118,14 @@
       var v = core.state.hands[h], folded = (v===10);
       var rv = ring[h].querySelector(".ring-val");
       rv.textContent = v;
-      if(valCache[h]!==null && valCache[h]!==v) flash(rv, "pop");
+      var changed = valCache[h]!==null && valCache[h]!==v;
+      if(changed) flash(rv, "pop");
       valCache[h]=v;
       opp[h].classList.toggle("folded", folded);
       if(svgCache[h]!==v){ oppHand[h].innerHTML = handSVG(v, h==="D"); svgCache[h]=v; }
+      var tb = tags[h].querySelector("b");
+      tb.textContent = v;
+      if(changed) flash(tb, "pop");
     });
     ["A","B","C","D"].forEach(function(h){
       var v = core.state.hands[h], folded = (v===10);
@@ -146,7 +152,7 @@
     }else if(wait){
       setMsg(core.state.turn===1 ? "有一只手不在画面里，电脑等它回来再走。" : "有一只手不在画面里，等它回来再碰。");
     }else if(core.state.turn===1){
-      setMsg("电脑思考中…");
+      setMsg(chase ? "电脑正伸手碰你的 "+chase.t+" 手…" : "电脑思考中…");
     }else{
       setMsg("你的回合：任意指尖或掌心移进橙圈，停 0.2 秒。");
     }
@@ -174,41 +180,63 @@
     if(best) reach(best[0], best[1]);
   }
 
-  function fallbackPos(t){
-    var r = overlay.getBoundingClientRect();
-    return { x: r.width * (t === "A" ? 0.34 : 0.66), y: r.height * 0.68 };
-  }
-  /* 探手伸向被碰那只手，转 180° 指尖朝下落在名牌侧旁，碰上才结算 */
+  /* 探手每帧追着目标手走，真碰上才结算；一直碰空就收回去再找机会 */
   function reach(a, t){
     var el = oppHand[a];
     var orect = overlay.getBoundingClientRect();
     var hr = el.getBoundingClientRect();
     var fx = (hr.left + hr.right) / 2 - orect.left, fy = (hr.top + hr.bottom) / 2 - orect.top;
-    var to = handPos[t] || fallbackPos(t);
-    var side = to.x > orect.width / 2 ? -64 : 64;
-    var dx = to.x + side - fx, dy = to.y - 40 - fy;
+    var pr = opp[a].getBoundingClientRect();
+    var to0 = handPos[t];
+    chase = { a:a, t:t, t0:performance.now(), last:performance.now(),
+              fx:fx, fy:fy, x:fx, y:fy, rot:0, sc:1,
+              side: to0 && to0.x > orect.width/2 ? -64 : 64,
+              bx:fx-(pr.left-orect.left), by:fy-(pr.top-orect.top) };
     opp[a].classList.add("reaching");
-    el.style.transform = "translate(" + dx + "px," + dy + "px) rotate(180deg) scale(1.06)";
-    clearTimeout(reachTimer);
-    reachTimer = setTimeout(function(){
-      reachTimer=0;
-      if(core.state.winner !== null || core.state.turn !== 1){ home(a); return; }
-      if(missing()){ home(a); aiTimer=setTimeout(aiMove, 250); return; }
+    el.style.transition = "none";
+    tags[a].style.transform = "translate("+(fx-chase.bx)+"px,"+(fy-44-chase.by)+"px)";
+  }
+  function chaseStep(now, orect){
+    var c = chase, el = oppHand[c.a];
+    if(core.state.winner!==null || core.state.turn!==1 || missing() || !handPos[c.t]){
+      var a0 = c.a;
+      endChase(); home(a0); aiTimer=setTimeout(aiMove, 250); return;
+    }
+    var to = handPos[c.t];
+    var tx = to.x + c.side, ty = to.y - 40;
+    var dt = Math.min(now - c.last, 100); c.last = now;
+    var k = 1 - Math.exp(-dt/110);
+    c.x += (tx-c.x)*k; c.y += (ty-c.y)*k;
+    c.rot += (180-c.rot)*k; c.sc += (1.06-c.sc)*k;
+    el.style.transform = "translate("+(c.x-c.fx)+"px,"+(c.y-c.fy)+"px) rotate("+c.rot+"deg) scale("+c.sc+")";
+    tags[c.a].style.transform = "translate("+(c.x-c.bx)+"px,"+(c.y-44-c.by)+"px)";
+    var elapsed = now - c.t0;
+    var dist = Math.hypot(tx-c.x, ty-c.y);
+    if(elapsed>=460 && dist<=20){
+      var a=c.a, t=c.t;
+      endChase();
       core.bump(a, t, false);
       refreshHud(false);
       tapEl(t);
-      reachTimer = setTimeout(function(){ home(a); }, 240);
-    }, 460);
+      home(a);
+    }else if(elapsed>2400){
+      var a2=c.a;
+      endChase(); home(a2); aiTimer=setTimeout(aiMove, 250);
+    }
+  }
+  function endChase(){
+    oppHand[chase.a].style.transition = "";
+    chase = null;
   }
   function home(a){
-    reachTimer=0;
     oppHand[a].style.transform = "";
+    tags[a].style.transform = "";
     clearTimeout(reachTimer);
     reachTimer = setTimeout(function(){ reachTimer=0; opp[a].classList.remove("reaching"); }, 460);
   }
   /* 轮到电脑且没有待办任务时挂上出招timer：续局/悔棋回到电脑回合也接得上 */
   function ensureAi(){
-    if(core.state.winner===null && core.state.turn===1 && !aiTimer && !reachTimer){
+    if(core.state.winner===null && core.state.turn===1 && !aiTimer && !reachTimer && !chase){
       aiTimer=setTimeout(aiMove, 900);
     }
   }
@@ -300,6 +328,7 @@
       if(!dwell[padH]) dwell[padH]=now;
       else if(now-dwell[padH]>DWELL){ touch(hitHand[padH], padH, inside, hitHand); }
     });
+    if(chase) chaseStep(now, orect);
     refreshHud(wait);
     ensureAi();
   }
@@ -385,6 +414,9 @@
     guide.hidden=true;
     opp.C.classList.remove("reaching"); opp.D.classList.remove("reaching");
     oppHand.C.style.transform=""; oppHand.D.style.transform="";
+    oppHand.C.style.transition=""; oppHand.D.style.transition="";
+    tags.C.style.transform=""; tags.D.style.transform="";
+    chase=null;
     dwell={C:0,D:0}; locked={C:false,D:false}; lockHand={C:null,D:null};
   }
 

@@ -265,12 +265,19 @@
   .opp.folded .opp-ring{border-style:dashed;border-color:var(--fold);color:var(--fold);box-shadow:none;}
   .opp.folded .ring-val{font-size:.95rem;font-family:var(--cjk);}
   .opp.reaching{z-index:4;}
+  .hand-tag{position:absolute;left:0;top:0;z-index:5;display:none;pointer-events:none;}
+  .opp.reaching .hand-tag{display:block;}
+  .hand-tag b{
+    display:inline-block;background:#e8862a;color:#2a2622;
+    font-family:var(--round);font-size:.95rem;font-weight:800;line-height:1;
+    padding:3px 8px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.5);
+  }
   @keyframes valpop{
     0%{transform:scale(1);}
     35%{transform:scale(1.5);text-shadow:0 0 12px currentColor;}
     100%{transform:scale(1);}
   }
-  .ring-val.pop,.handbadge b.pop{animation:valpop .5s cubic-bezier(.34,1.4,.5,1);}
+  .ring-val.pop,.handbadge b.pop,.hand-tag b.pop{animation:valpop .5s cubic-bezier(.34,1.4,.5,1);}
   @keyframes badgepulse{
     0%{box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55),0 0 0 0 rgba(232,134,42,.8);}
     100%{box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.55),0 0 0 14px rgba(232,134,42,0);}
@@ -419,10 +426,12 @@
               <div class="opp" id="opp-C">
                 <div class="opp-hand" id="oppHand-C"></div>
                 <div class="opp-ring" id="ring-C"><span class="ring-val">1</span></div>
+                <span class="hand-tag" id="tag-C"><b>1</b></span>
               </div>
               <div class="opp" id="opp-D">
                 <div class="opp-hand" id="oppHand-D"></div>
                 <div class="opp-ring" id="ring-D"><span class="ring-val">1</span></div>
+                <span class="hand-tag" id="tag-D"><b>1</b></span>
               </div>
               <div class="cam-guide" id="camGuide" hidden>双手自然放中间<br>出招再伸向左上 / 右上</div>
               <div class="handbadge" id="badge-A"><i>A</i><b>1</b></div>
