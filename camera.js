@@ -36,6 +36,7 @@
   var svgCache = { C: null, D: null };
   var valCache = { A: null, B: null, C: null, D: null };
   var handPos = { A: null, B: null };
+  var seen = { A: false, B: false };
   var logKey = null;
 
   function mapHand(label){
@@ -140,19 +141,24 @@
     }
     if(core.state.winner!==null){
       setMsg(core.NAMES[core.state.winner]+" 获胜！点「重新开始」再来一局。");
+    }else if(wait){
+      setMsg(core.state.turn===1 ? "有一只手不在画面里，电脑等它回来再走。" : "有一只手不在画面里，等它回来再碰。");
     }else if(core.state.turn===1){
       setMsg("电脑思考中…");
-    }else if(wait){
-      setMsg("有一只手不在画面里，等它回来再碰。");
     }else{
       setMsg("你的回合：任意指尖或掌心移进橙圈，停 0.2 秒。");
     }
+  }
+
+  function missing(){
+    return !core.live(0).every(function(h){ return seen[h]; });
   }
 
   function aiMove(){
     if(core.state.winner!==null || core.state.turn!==1) return;
     var ai = core.live(1), me = core.live(0);
     if(!ai.length || !me.length) return;
+    if(missing()){ aiTimer=setTimeout(aiMove, 250); return; }
     var best=null, bestScore=-1;
     ai.forEach(function(a){
       me.forEach(function(t){
@@ -183,6 +189,7 @@
     clearTimeout(reachTimer);
     reachTimer = setTimeout(function(){
       if(core.state.winner !== null || core.state.turn !== 1){ home(a); return; }
+      if(missing()){ home(a); aiTimer=setTimeout(aiMove, 250); return; }
       core.bump(a, t, false);
       refreshHud(false);
       tapEl(t);
@@ -230,9 +237,10 @@
 
     var detected = {};
     hands.forEach(function(o){ detected[o.h]=true; });
+    seen = detected;
     guide.hidden = !started || hands.length>=2 || core.state.winner!==null;
     var required = core.live(0);
-    var wait = started && core.state.winner===null && core.state.turn===0 &&
+    var wait = started && core.state.winner===null &&
                !required.every(function(h){return detected[h];});
 
     /* presence 每帧都测：锁只能由手真正离圈解除，电脑回合停留不算离圈 */
