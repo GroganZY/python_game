@@ -10,7 +10,6 @@
   var oppHand = { C: document.getElementById("oppHand-C"), D: document.getElementById("oppHand-D") };
   var ring = { C: document.getElementById("ring-C"), D: document.getElementById("ring-D") };
   var badges = { A: document.getElementById("badge-A"), B: document.getElementById("badge-B") };
-  var probeBox = document.getElementById("probes");
   var score = { A: document.getElementById("score-A"), B: document.getElementById("score-B"),
                 C: document.getElementById("score-C"), D: document.getElementById("score-D") };
   var movelog = document.getElementById("movelog");
@@ -27,14 +26,6 @@
   var TIPS = [4,8,12,16,20];
   var PALM_IDS = [0,5,9,13,17];
   var DWELL = 200;
-
-  var probes = [];
-  for(var i=0;i<12;i++){
-    var d=document.createElement("div");
-    d.className="probe";
-    probeBox.appendChild(d);
-    probes.push(d);
-  }
 
   var swap = false;
   var started = false, starting = false;
@@ -134,6 +125,7 @@
       clearTimeout(reachTimer);
       reachTimer=setTimeout(function(){ el.classList.remove("reaching"); }, 600);
       core.bump(best[0], best[1], false);
+      refreshHud(false);
     }
   }
 
@@ -148,7 +140,6 @@
     var rect = video.getBoundingClientRect();
     var orect = overlay.getBoundingClientRect();
     badges.A.style.display="none"; badges.B.style.display="none";
-    probes.forEach(function(p){p.style.display="none";});
     var now = performance.now();
 
     var hands = [];
@@ -163,13 +154,6 @@
       var badge = badges[h];
       badge.style.display="flex";
       badge.style.left = sp.x+"px"; badge.style.top = (sp.y-14)+"px";
-      pts.forEach(function(pt, j){
-        var el = probes[(i%2)*6 + j];
-        if(!el) return;
-        el.style.display="block";
-        el.classList.toggle("palm", j===5);
-        el.style.left = pt.x+"px"; el.style.top = pt.y+"px";
-      });
     });
 
     var detected = {};
@@ -275,7 +259,6 @@
     video.srcObject=null;
     btnStart.disabled=false;
     badges.A.style.display="none"; badges.B.style.display="none";
-    probes.forEach(function(p){p.style.display="none";});
     opp.C.classList.remove("reaching"); opp.D.classList.remove("reaching");
     dwell={C:0,D:0}; locked={C:false,D:false};
   }

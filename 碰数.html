@@ -247,11 +247,10 @@
   .opp{
     position:absolute;top:8px;z-index:2;pointer-events:none;
     display:flex;flex-direction:column;align-items:center;gap:4px;
-    transition:transform .45s cubic-bezier(.34,1.4,.5,1);
   }
   #opp-C{left:10px;}
   #opp-D{right:10px;}
-  .opp-hand{width:62px;height:62px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));}
+  .opp-hand{width:62px;height:62px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));transition:transform .45s cubic-bezier(.34,1.4,.5,1);transform-origin:top center;}
   .opp-hand svg{width:100%;height:100%;display:block;}
   .opp.folded .opp-hand{opacity:.45;}
   .opp-ring{
@@ -264,14 +263,7 @@
   .ring-val{font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
   .opp.folded .opp-ring{border-style:dashed;border-color:var(--fold);color:var(--fold);box-shadow:none;}
   .opp.folded .ring-val{font-size:.95rem;font-family:var(--cjk);}
-  .opp.reaching{transform:translateY(46px) scale(1.06);}
-  .probes{position:absolute;inset:0;z-index:3;pointer-events:none;}
-  .probe{
-    position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
-    background:rgba(255,255,255,.85);border:1.5px solid #2f6fd0;display:none;
-    box-shadow:0 0 6px rgba(47,111,208,.7);
-  }
-  .probe.palm{width:12px;height:12px;margin:-6px 0 0 -6px;background:rgba(47,111,208,.85);border-color:#fff;}
+  .opp.reaching .opp-hand{transform:translateY(22px) scale(1.1);}
   .handbadge{
     position:absolute;z-index:3;display:none;align-items:center;gap:5px;
     transform:translate(-50%,-100%);pointer-events:none;
@@ -380,7 +372,6 @@
               </div>
               <div class="handbadge" id="badge-A"><i>A</i><b>1</b></div>
               <div class="handbadge" id="badge-B"><i>B</i><b>1</b></div>
-              <div class="probes" id="probes"></div>
             </div>
             <div class="cam-msg" id="camMsg">点「开启摄像头」开始对战。</div>
           </div>
