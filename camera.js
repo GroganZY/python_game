@@ -232,7 +232,12 @@
       handPos[h] = sp;
       var badge = badges[h];
       badge.style.display="flex";
-      badge.style.left = sp.x+"px"; badge.style.top = (sp.y-14)+"px";
+      /* 手伸到画面边缘时名牌收进画面，保证点数始终看得见 */
+      var bw = badge.offsetWidth, bh = badge.offsetHeight;
+      var bx = Math.min(Math.max(sp.x, bw/2+4), orect.width-bw/2-4);
+      var by = sp.y-14;
+      if(by-bh < 4) by = bh+4;
+      badge.style.left = bx+"px"; badge.style.top = by+"px";
     });
 
     var detected = {};
